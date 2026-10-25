@@ -189,12 +189,17 @@ export function WeeklyCurriculum({
     if (defaultActiveWeekId) {
       initial.add(defaultActiveWeekId);
     }
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#week-')) {
+      const weekNum = parseInt(window.location.hash.replace('#week-', ''), 10);
+      const target = weeks.find((w) => w.weekNumber === weekNum);
+      if (target) initial.add(target.id);
+    }
     return initial;
   });
 
-  // Handle URL hash or param if a specific week is targeted
+  // Handle URL hash changes if a specific week is targeted
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    const handleHashChange = () => {
       const hash = window.location.hash;
       if (hash && hash.startsWith('#week-')) {
         const weekNum = parseInt(hash.replace('#week-', ''), 10);
@@ -203,7 +208,9 @@ export function WeeklyCurriculum({
           setExpandedWeeks((prev) => new Set([...prev, target.id]));
         }
       }
-    }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
   }, [weeks]);
 
   const toggleWeek = (weekId: string) => {

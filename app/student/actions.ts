@@ -209,6 +209,15 @@ export async function registerStudentAction(
     }
   } catch (appErr) {
     console.error('Failed to save StudentApplication for registration:', appErr);
+    return {
+      formError: 'We could not complete your registration right now. Please try again in a moment.',
+      values: {
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        email: parsed.data.email,
+        phone: parsed.data.phone ?? '',
+      },
+    };
   }
 
   await clearStudentLoginAttempts(registrationKey);

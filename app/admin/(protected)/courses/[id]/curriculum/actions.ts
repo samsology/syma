@@ -1281,140 +1281,143 @@ export async function upsertWeeklyAssignmentAction(
       finalDatasetName = null;
     }
 
-    await db.$transaction(async (tx) => {
-      const savedAssignment = await tx.weeklyAssignment.upsert({
-        where: { weekId },
-        create: {
-          weekId,
-          title: parsed.data.title,
-          description: parsed.data.description,
-          instructions: parsed.data.instructions,
-          submissionType: parsed.data.submissionType,
-          submissionRequirements: parsed.data.submissionRequirements || null,
-          datasetUrl: finalDatasetUrl,
-          datasetName: finalDatasetName,
-          dueDateDays: parsed.data.dueDateDays ?? null,
-          dueAt: parsed.data.dueAt ? new Date(parsed.data.dueAt) : null,
-          maxScore: parsed.data.maxScore ?? null,
-          status: parsed.data.status,
-        },
-        update: {
-          title: parsed.data.title,
-          description: parsed.data.description,
-          instructions: parsed.data.instructions,
-          submissionType: parsed.data.submissionType,
-          submissionRequirements: parsed.data.submissionRequirements || null,
-          datasetUrl: finalDatasetUrl,
-          datasetName: finalDatasetName,
-          dueDateDays: parsed.data.dueDateDays ?? null,
-          dueAt: parsed.data.dueAt ? new Date(parsed.data.dueAt) : null,
-          maxScore: parsed.data.maxScore ?? null,
-          status: parsed.data.status,
-        },
-      });
-      if (datasetStorageKey && !removeDataset) {
-        const existingFileResource = existing?.resources?.find(
-          (r) => r.resourceType === 'FILE' && r.storageKey === datasetStorageKey
-        );
-        const resourceFileName = hasUploadedFile
-          ? datasetFile.name
-          : (finalDatasetName || 'dataset');
-        if (existingFileResource) {
-          await tx.assignmentResource.update({
-            where: { id: existingFileResource.id },
-            data: {
-              label: finalDatasetName || existingFileResource.label,
-            },
-          });
+    await db.$transaction(
+      async (tx) => {
+        const savedAssignment = await tx.weeklyAssignment.upsert({
+          where: { weekId },
+          create: {
+            weekId,
+            title: parsed.data.title,
+            description: parsed.data.description,
+            instructions: parsed.data.instructions,
+            submissionType: parsed.data.submissionType,
+            submissionRequirements: parsed.data.submissionRequirements || null,
+            datasetUrl: finalDatasetUrl,
+            datasetName: finalDatasetName,
+            dueDateDays: parsed.data.dueDateDays ?? null,
+            dueAt: parsed.data.dueAt ? new Date(parsed.data.dueAt) : null,
+            maxScore: parsed.data.maxScore ?? null,
+            status: parsed.data.status,
+          },
+          update: {
+            title: parsed.data.title,
+            description: parsed.data.description,
+            instructions: parsed.data.instructions,
+            submissionType: parsed.data.submissionType,
+            submissionRequirements: parsed.data.submissionRequirements || null,
+            datasetUrl: finalDatasetUrl,
+            datasetName: finalDatasetName,
+            dueDateDays: parsed.data.dueDateDays ?? null,
+            dueAt: parsed.data.dueAt ? new Date(parsed.data.dueAt) : null,
+            maxScore: parsed.data.maxScore ?? null,
+            status: parsed.data.status,
+          },
+        });
+        if (datasetStorageKey && !removeDataset) {
+          const existingFileResource = existing?.resources?.find(
+            (r) => r.resourceType === 'FILE' && r.storageKey === datasetStorageKey
+          );
+          const resourceFileName = hasUploadedFile
+            ? datasetFile.name
+            : (finalDatasetName || 'dataset');
+          if (existingFileResource) {
+            await tx.assignmentResource.update({
+              where: { id: existingFileResource.id },
+              data: {
+                label: finalDatasetName || existingFileResource.label,
+              },
+            });
+          } else {
+            await tx.assignmentResource.create({
+              data: {
+                assignmentId: savedAssignment.id,
+                resourceType: 'FILE',
+                label: finalDatasetName || resourceFileName,
+                storageKey: datasetStorageKey,
+                originalFilename: resourceFileName,
+                mimeType: hasUploadedFile ? (datasetFile.type || null) : null,
+                fileSize: hasUploadedFile ? datasetFile.size : null,
+              },
+            });
+          }
+        }
+
+        const externalUrl = parsed.data.datasetUrl && !parsed.data.datasetUrl.startsWith('r2://')
+          ? parsed.data.datasetUrl.trim()
+          : null;
+
+        if (externalUrl && !removeDataset) {
+          const existingLink = existing?.resources?.find(
+            (resource) => resource.resourceType === 'LINK' && resource.externalUrl === externalUrl
+          );
+          const linkLabel = (parsed.data.datasetUrl && parsed.data.datasetName?.trim() && !uploadedStorageKey)
+            ? parsed.data.datasetName.trim()
+            : (parsed.data.datasetName?.trim() || 'Google Drive / External Dataset');
+
+          if (existingLink) {
+            await tx.assignmentResource.update({
+              where: { id: existingLink.id },
+              data: { label: linkLabel },
+            });
+          } else {
+            await tx.assignmentResource.create({
+              data: {
+                assignmentId: savedAssignment.id,
+                resourceType: 'LINK',
+                label: linkLabel,
+                externalUrl,
+              },
+            });
+          }
+        }
+
+        if (removeDataset) {
+          if (existingDatasetFile) {
+            await tx.assignmentResource.deleteMany({
+              where: { id: existingDatasetFile.id, assignmentId: savedAssignment.id },
+            });
+          } else if (existingStorageKey) {
+            await tx.assignmentResource.deleteMany({
+              where: { assignmentId: savedAssignment.id, resourceType: 'FILE', storageKey: existingStorageKey },
+            });
+          }
+          if (existingDatasetLink) {
+            await tx.assignmentResource.deleteMany({
+              where: { id: existingDatasetLink.id, assignmentId: savedAssignment.id },
+            });
+          } else if (existingExternalUrl) {
+            await tx.assignmentResource.deleteMany({
+              where: {
+                assignmentId: savedAssignment.id,
+                resourceType: 'LINK',
+                externalUrl: existingExternalUrl,
+              },
+            });
+          }
         } else {
-          await tx.assignmentResource.create({
-            data: {
-              assignmentId: savedAssignment.id,
-              resourceType: 'FILE',
-              label: finalDatasetName || resourceFileName,
-              storageKey: datasetStorageKey,
-              originalFilename: resourceFileName,
-              mimeType: hasUploadedFile ? (datasetFile.type || null) : null,
-              fileSize: hasUploadedFile ? datasetFile.size : null,
-            },
-          });
+          if (existingExternalUrl && existingExternalUrl !== externalUrl) {
+            await tx.assignmentResource.deleteMany({
+              where: {
+                assignmentId: savedAssignment.id,
+                resourceType: 'LINK',
+                externalUrl: existingExternalUrl,
+              },
+            });
+          }
+          if (existingStorageKey && `r2://${existingStorageKey}` !== finalDatasetUrl) {
+            await tx.assignmentResource.deleteMany({
+              where: {
+                assignmentId: savedAssignment.id,
+                resourceType: 'FILE',
+                storageKey: existingStorageKey,
+              },
+            });
+          }
         }
-      }
-
-      const externalUrl = parsed.data.datasetUrl && !parsed.data.datasetUrl.startsWith('r2://')
-        ? parsed.data.datasetUrl.trim()
-        : null;
-
-      if (externalUrl && !removeDataset) {
-        const existingLink = existing?.resources?.find(
-          (resource) => resource.resourceType === 'LINK' && resource.externalUrl === externalUrl
-        );
-        const linkLabel = (parsed.data.datasetUrl && parsed.data.datasetName?.trim() && !uploadedStorageKey)
-          ? parsed.data.datasetName.trim()
-          : (parsed.data.datasetName?.trim() || 'Google Drive / External Dataset');
-
-        if (existingLink) {
-          await tx.assignmentResource.update({
-            where: { id: existingLink.id },
-            data: { label: linkLabel },
-          });
-        } else {
-          await tx.assignmentResource.create({
-            data: {
-              assignmentId: savedAssignment.id,
-              resourceType: 'LINK',
-              label: linkLabel,
-              externalUrl,
-            },
-          });
-        }
-      }
-
-      if (removeDataset) {
-        if (existingDatasetFile) {
-          await tx.assignmentResource.deleteMany({
-            where: { id: existingDatasetFile.id, assignmentId: savedAssignment.id },
-          });
-        } else if (existingStorageKey) {
-          await tx.assignmentResource.deleteMany({
-            where: { assignmentId: savedAssignment.id, resourceType: 'FILE', storageKey: existingStorageKey },
-          });
-        }
-        if (existingDatasetLink) {
-          await tx.assignmentResource.deleteMany({
-            where: { id: existingDatasetLink.id, assignmentId: savedAssignment.id },
-          });
-        } else if (existingExternalUrl) {
-          await tx.assignmentResource.deleteMany({
-            where: {
-              assignmentId: savedAssignment.id,
-              resourceType: 'LINK',
-              externalUrl: existingExternalUrl,
-            },
-          });
-        }
-      } else {
-        if (existingExternalUrl && existingExternalUrl !== externalUrl) {
-          await tx.assignmentResource.deleteMany({
-            where: {
-              assignmentId: savedAssignment.id,
-              resourceType: 'LINK',
-              externalUrl: existingExternalUrl,
-            },
-          });
-        }
-        if (existingStorageKey && `r2://${existingStorageKey}` !== finalDatasetUrl) {
-          await tx.assignmentResource.deleteMany({
-            where: {
-              assignmentId: savedAssignment.id,
-              resourceType: 'FILE',
-              storageKey: existingStorageKey,
-            },
-          });
-        }
-      }
-      return savedAssignment;
-    });
+        return savedAssignment;
+      },
+      { maxWait: 10000, timeout: 25000 }
+    );
     assignmentPersisted = true;
 
     // Clean up previous R2 file if replaced or removed

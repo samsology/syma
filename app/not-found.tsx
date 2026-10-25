@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BookOpen, GraduationCap, Home, Shield } from 'lucide-react';
+import { BookOpen, GraduationCap, Home, Shield } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 
@@ -14,7 +14,7 @@ export default function NotFound() {
 
           <p className="text-sm font-bold uppercase tracking-wider text-primary">Page Not Found</p>
           <h1 className="mt-3 font-heading text-3xl font-extrabold text-slate-950 sm:text-4xl">
-            We couldn't find the page you're looking for.
+            We couldn&apos;t find the page you&apos;re looking for.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600">
             The page may have moved, the URL was entered incorrectly, or you may need to navigate from your learning portal or admin console.

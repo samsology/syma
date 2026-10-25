@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { assignmentSchema } from '../lib/validation/assignment';
 import {
   validateAssignmentFile,
@@ -9,7 +10,7 @@ import {
   isR2KeyForCourseWeekAssignment,
   sanitizeR2PathSegment,
 } from '../lib/resources/r2-upload-key';
-import { db } from '../lib/db';
+import { PrismaClient } from '@prisma/client';
 
 test('Scenario A: Weekly assignment schema validates assignment without any dataset', () => {
   const result = assignmentSchema.safeParse({
@@ -202,105 +203,78 @@ test('Scenario E: Error handling, file size validation, and schema rejections', 
   assert.equal(invalidUrl.success, false);
 });
 
-test('Live DB Integration: WeeklyAssignment and AssignmentResource persistence', async (t) => {
+test('Isolated DB Integration: WeeklyAssignment and AssignmentResource persistence', async (t) => {
+  const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+  if (!testDatabaseUrl) {
+    t.skip('Set TEST_DATABASE_URL to a dedicated disposable test database to run this integration test.');
+    return;
+  }
+
+  const testDb = new PrismaClient({ datasources: { db: { url: testDatabaseUrl } } });
+  const rollback = new Error('ROLLBACK_ASSIGNMENT_INTEGRATION_FIXTURE');
   try {
-    // Find a course and week to test live relational queries
-    const existingCourse = await db.course.findFirst({
-      include: {
-        weeks: {
-          include: {
-            assignment: {
-              include: {
-                resources: true,
-              },
-            },
-          },
+    await testDb.$transaction(async (tx) => {
+      const uniqueId = randomUUID();
+      const course = await tx.course.create({
+        data: {
+          title: `Assignment integration ${uniqueId}`,
+          slug: `assignment-integration-${uniqueId}`,
+          shortDescription: 'Temporary integration-test course',
+          description: 'Temporary integration-test course',
+          category: 'Test',
+          level: 'Foundation',
+          duration: '1 week',
         },
-      },
-    });
-
-    if (!existingCourse || existingCourse.weeks.length === 0) {
-      t.skip('No course/week available for live database integration test.');
-      return;
-    }
-
-    const targetWeek = existingCourse.weeks[0];
-
-    // Verify upsert WeeklyAssignment in transaction with resources
-    const testAssignment = await db.$transaction(async (tx) => {
-      const asgt = await tx.weeklyAssignment.upsert({
-        where: { weekId: targetWeek.id },
-        create: {
-          weekId: targetWeek.id,
+      });
+      const week = await tx.courseWeek.create({
+        data: {
+          courseId: course.id,
+          weekNumber: 1,
+          title: 'Integration test week',
+          description: 'Temporary fixture',
+          sortOrder: 1,
+        },
+      });
+      const assignment = await tx.weeklyAssignment.create({
+        data: {
+          weekId: week.id,
           title: 'Diagnostic Test Assignment',
-          description: 'Automated test verifying weekly assignment save flow',
-          instructions: 'Test instructions for validation',
-          submissionType: 'FILE_OR_TEXT',
-          status: 'DRAFT',
-          maxScore: 100,
-          datasetName: 'Diagnostic Dataset',
-          datasetUrl: 'r2://courses/test/weeks/test/assignment/datasets/test.xlsx',
-        },
-        update: {
-          title: 'Diagnostic Test Assignment Updated',
+          description: 'Verifies assignment persistence',
+          instructions: 'Create temporary assignment and resources, then roll back.',
           status: 'DRAFT',
         },
       });
 
-      // Create or update attached resources
-      await tx.assignmentResource.deleteMany({
-        where: { assignmentId: asgt.id },
+      await tx.assignmentResource.createMany({
+        data: [
+          {
+            assignmentId: assignment.id,
+            label: 'Diagnostic Dataset',
+            resourceType: 'FILE',
+            storageKey: `courses/${course.id}/weeks/${week.id}/test.xlsx`,
+          },
+          {
+            assignmentId: assignment.id,
+            label: 'Diagnostic Google Sheet',
+            resourceType: 'LINK',
+            externalUrl: 'https://docs.google.com/spreadsheets/d/test',
+          },
+        ],
       });
 
-      await tx.assignmentResource.create({
-        data: {
-          assignmentId: asgt.id,
-          label: 'Diagnostic Dataset',
-          resourceType: 'FILE',
-          storageKey: 'courses/test/weeks/test/assignment/datasets/test.xlsx',
-          externalUrl: null,
-        },
+      const readBack = await tx.weeklyAssignment.findUniqueOrThrow({
+        where: { id: assignment.id },
+        include: { resources: true },
       });
-
-      await tx.assignmentResource.create({
-        data: {
-          assignmentId: asgt.id,
-          label: 'Diagnostic Google Sheet',
-          resourceType: 'LINK',
-          storageKey: null,
-          externalUrl: 'https://docs.google.com/spreadsheets/d/test',
-        },
-      });
-
-      return asgt;
+      assert.equal(readBack.status, 'DRAFT');
+      assert.equal(readBack.resources.length, 2);
+      assert.ok(readBack.resources.some((resource) => resource.storageKey?.endsWith('test.xlsx')));
+      assert.ok(readBack.resources.some((resource) => resource.externalUrl?.includes('spreadsheets')));
+      throw rollback;
     });
-
-    assert.ok(testAssignment.id);
-
-    // Verify read back with relational resources
-    const readBack = await db.weeklyAssignment.findUnique({
-      where: { id: testAssignment.id },
-      include: { resources: true },
-    });
-
-    assert.ok(readBack);
-    assert.equal(readBack.status, 'DRAFT');
-    assert.equal(readBack.resources.length, 2);
-
-    const fileRes = readBack.resources.find((r) => r.resourceType === 'FILE');
-    const linkRes = readBack.resources.find((r) => r.resourceType === 'LINK');
-    assert.ok(fileRes && fileRes.storageKey?.includes('test.xlsx'));
-    assert.ok(linkRes && linkRes.externalUrl?.includes('spreadsheets'));
-  } catch (err: unknown) {
-    if (
-      err instanceof Error &&
-      (err.message.includes("Can't reach database server") ||
-        err.message.includes('P1001') ||
-        err.message.includes('ETIMEDOUT'))
-    ) {
-      t.skip('Database pooler network offline in local test environment.');
-      return;
-    }
-    throw err;
+  } catch (error) {
+    if (error !== rollback) throw error;
+  } finally {
+    await testDb.$disconnect();
   }
 });

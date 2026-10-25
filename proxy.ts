@@ -1,20 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_SESSION_COOKIE, STUDENT_SESSION_COOKIE, PUBLIC_STUDENT_ROUTES } from '@/lib/auth/constants';
 
-const protectedAdminRoutes = [
-  '/admin/dashboard',
-  '/admin/courses',
-  '/admin/resources',
-  '/admin/settings',
-  '/admin/lessons',
-  '/admin/students',
-  '/admin/enrollments',
-  '/admin/orders',
-  '/admin/payments',
-];
-
 function isProtectedAdminPath(pathname: string) {
-  return protectedAdminRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) return false;
+  return pathname === '/admin' || pathname.startsWith('/admin/');
 }
 
 function isProtectedStudentPath(pathname: string) {

@@ -1200,7 +1200,9 @@ export function WeeklyAssignmentForm({
       } else if (res.success) {
         setSaveSuccess(true);
         router.refresh();
-        onDone?.();
+        setTimeout(() => {
+          onDone?.();
+        }, 1200);
       } else {
         setFormError('Failed to save assignment. Please check entered fields and try again.');
       }

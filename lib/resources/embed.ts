@@ -258,7 +258,7 @@ export function isR2StorageReference(url?: string | null): boolean {
  */
 export function extractR2StorageKey(url?: string | null): string | null {
   if (!url || typeof url !== 'string') return null;
-  let trimmed = url.trim();
+  const trimmed = url.trim();
   if (/^https?:\/\/courses\//i.test(trimmed)) {
     return trimmed.replace(/^https?:\/\//i, '');
   }
