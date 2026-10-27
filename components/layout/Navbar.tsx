@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ArrowRight } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { springDrawer } from '@/lib/motion';
 
@@ -22,20 +22,8 @@ const navLinks = [
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const toggleRef = React.useRef<HTMLButtonElement>(null);
-
-  // Determine if the navbar is currently over the dark homepage hero
-  const isDarkHero = pathname === '/' && !scrolled;
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   // Handle escape key to close mobile drawer
   useEffect(() => {
@@ -51,44 +39,25 @@ export default function Navbar() {
 
   return (
     <header
-      className={cn(
-        'sticky top-0 z-50 w-full transition-all duration-300',
-        scrolled
-          ? 'border-b border-slate-200/80 bg-white/90 backdrop-blur-xl shadow-sm text-slate-900'
-          : isDarkHero
-          ? 'border-b border-white/10 bg-marketing-dark-bg/85 backdrop-blur-md text-white'
-          : 'border-b border-transparent bg-transparent text-slate-900'
-      )}
+      className="sticky top-0 z-50 w-full border-b border-slate-100 bg-white text-slate-900"
     >
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
         {/* Brand Logo & Name */}
         <Link
           href="/"
-          className="flex items-center gap-3 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2"
+          className="flex min-w-0 items-center gap-2 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2"
           onClick={() => setIsOpen(false)}
         >
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white/10 p-1 shadow-sm">
-            <Image
-              src="/logo/logo.png"
-              alt="Syma Tech Solutions logo"
-              width={40}
-              height={40}
-              priority
-              className="h-full w-full object-contain"
-            />
-          </div>
-          <span className="flex flex-col">
-            <span
-              className={cn(
-                'text-base font-extrabold tracking-tight leading-none font-heading',
-                isDarkHero ? 'text-white' : 'text-slate-950'
-              )}
-            >
-              SYMA TECH
-            </span>
-            <span className="mt-1 text-[10px] font-bold uppercase tracking-widest text-brand-cerulean">
-              INTELLIGENCE
-            </span>
+          <Image
+            src="/logo/logo.png"
+            alt="Syma Tech Solutions"
+            width={64}
+            height={48}
+            priority
+            className="h-10 w-[3.35rem] shrink-0 object-contain sm:h-11 sm:w-[3.7rem]"
+          />
+          <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-brand-navy sm:text-[10px]">
+            Intelligence
           </span>
         </Link>
 
@@ -106,13 +75,9 @@ export default function Navbar() {
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean',
-                  isDarkHero
-                    ? isActive
-                      ? 'bg-white/15 text-white font-bold shadow-sm'
-                      : 'text-slate-300 hover:text-white hover:bg-white/10'
-                    : isActive
-                    ? 'bg-slate-100 text-slate-950 font-bold'
-                    : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/80'
+                  isActive
+                    ? 'bg-brand-cerulean/10 text-brand-navy font-bold'
+                    : 'text-slate-600 hover:text-brand-navy hover:bg-slate-50'
                 )}
               >
                 {link.label}
@@ -127,16 +92,13 @@ export default function Navbar() {
             href="/student/login"
             className={cn(
               'rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean',
-              isDarkHero
-                ? 'text-slate-300 hover:text-white hover:bg-white/10'
-                : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
+              'text-slate-600 hover:text-brand-navy hover:bg-slate-50'
             )}
           >
             Student Login
           </Link>
-          <Link href="/consultation" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-cerulean px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2">
+          <Link href="/consultation" className="inline-flex min-h-11 items-center rounded-full bg-brand-cerulean px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2">
             Discuss a Project
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
@@ -146,10 +108,8 @@ export default function Navbar() {
           ref={toggleRef}
           onClick={() => setIsOpen((prev) => !prev)}
           className={cn(
-            'inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean',
-            isDarkHero
-              ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-              : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+            'inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean',
+            'text-slate-800 hover:bg-slate-50'
           )}
           aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={isOpen}
@@ -168,7 +128,7 @@ export default function Navbar() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={springDrawer}
-            className="border-t border-slate-200/80 bg-white px-4 py-6 shadow-2xl lg:hidden overflow-hidden"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-100 bg-white px-4 py-3 lg:hidden"
           >
             <div className="mx-auto flex max-w-7xl flex-col gap-2">
               {navLinks.map((link) => {
@@ -180,16 +140,13 @@ export default function Navbar() {
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => setIsOpen(false)}
                     className={cn(
-                      'rounded-xl px-4 py-3 text-base font-semibold transition-colors flex items-center justify-between',
+                      'flex min-h-12 items-center rounded-lg px-4 py-3 text-base font-semibold transition-colors',
                       isActive
-                        ? 'bg-brand-cerulean/10 text-brand-cerulean font-bold'
-                        : 'text-slate-800 hover:bg-slate-100'
+                        ? 'bg-brand-cerulean/10 text-brand-navy font-bold'
+                        : 'text-slate-800 hover:bg-slate-50'
                     )}
                   >
-                    <span>{link.label}</span>
-                    {isActive && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-brand-cerulean" />
-                    )}
+                    {link.label}
                   </Link>
                 );
               })}
@@ -198,7 +155,7 @@ export default function Navbar() {
                 <Link
                   href="/student/login"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex h-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+                  className="inline-flex h-12 items-center justify-center rounded-lg text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
                 >
                   Student Portal Login
                 </Link>
@@ -207,9 +164,8 @@ export default function Navbar() {
                   onClick={() => setIsOpen(false)}
                   className="w-full"
                 >
-                  <span className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-cerulean px-6 text-base font-semibold text-white transition-colors hover:bg-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2">
+                  <span className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-cerulean px-6 text-base font-semibold text-white transition-colors hover:bg-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2">
                     Discuss a Project
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </span>
                 </Link>
               </div>
