@@ -18,37 +18,37 @@ export function CtaSection() {
           />
 
           <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-brand-cerulean/30 bg-brand-cerulean/10 text-brand-cerulean text-xs font-bold uppercase tracking-wider">
-              Get Started
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-brand-yellow/30 bg-brand-yellow/10 text-brand-yellow text-xs font-bold uppercase tracking-wider">
+              🚀 Join the Tech & Analytics Movement
             </span>
 
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-heading text-white tracking-tight leading-tight">
-              Let&apos;s Make Your Data More Useful.
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-heading text-white tracking-tight leading-tight">
+              Ready to Turn Data Into <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-cerulean via-sky-300 to-brand-yellow">High-Income Impact?</span>
             </h2>
 
             <p className="text-base sm:text-lg text-slate-300 font-sans leading-relaxed max-w-2xl mx-auto">
-              Tell us about your data questions, reporting needs, or analytics goals. We’ll discuss a practical next step for your team.
+              Join hundreds of learners building real dashboards and launching tech careers, or partner with us to transform your organization’s reporting systems.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-              <Link href="/consultation">
+              <Link href="/programs">
                 <Button
                   variant="cerulean"
                   size="lg"
-                  className="w-full sm:w-auto shadow-lg shadow-brand-cerulean/25 hover:shadow-cerulean-glow font-bold"
+                  className="w-full sm:w-auto shadow-xl shadow-brand-cerulean/30 hover:shadow-cerulean-glow font-extrabold rounded-xl py-3.5 px-6"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                 >
-                  Discuss a Project
+                  Enroll in Analytics Academy
                 </Button>
               </Link>
-              <Link href="/solutions">
+              <Link href="/consultation">
                 <Button
                   variant="outline"
                   theme="dark"
                   size="lg"
-                  className="w-full sm:w-auto border-white/20 text-white hover:bg-white/10"
+                  className="w-full sm:w-auto border-white/25 text-white hover:bg-white/10 font-bold rounded-xl py-3.5 px-6"
                 >
-                  Explore Our Solutions
+                  Discuss Enterprise Project
                 </Button>
               </Link>
             </div>

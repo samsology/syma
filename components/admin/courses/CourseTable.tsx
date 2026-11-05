@@ -4,7 +4,7 @@ import type { Course, Admin } from '@prisma/client';
 import { BookOpen, Eye, Pencil, Plus } from 'lucide-react';
 import { CourseStatusBadge } from './CourseStatusBadge';
 import { CourseActionForm } from './CourseActionForm';
-import { archiveCourseAction, publishCourseAction, restoreCourseAction, unpublishCourseAction } from '@/app/admin/(protected)/courses/actions';
+import { archiveCourseAction, deleteCourseAction, publishCourseAction, restoreCourseAction, unpublishCourseAction } from '@/app/admin/(protected)/courses/actions';
 import { formatMoney } from '@/lib/payments/rules';
 
 type CourseRow = Course & {
@@ -62,7 +62,9 @@ export function CourseTable({ courses, hasFilters }: CourseTableProps) {
                     {course.thumbnailUrl ? (
                       <Image src={course.thumbnailUrl} alt="" fill sizes="64px" className="object-cover" />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-xs font-bold text-primary">SYMA</div>
+                      <div className="flex h-full w-full items-center justify-center bg-slate-50 border border-slate-200/80 p-1">
+                        <Image src="/logo/logo.png" alt="Syma Tech" width={48} height={32} className="h-full w-full object-contain" />
+                      </div>
                     )}
                   </div>
                 </td>
@@ -115,7 +117,12 @@ export function CourseTable({ courses, hasFilters }: CourseTableProps) {
                       <CourseActionForm action={archiveCourseAction} courseId={course.id} label="Archive" variant="danger" confirmMessage="Archive Course? This course will be removed from active public course listings but retained in the database." />
                     )}
                     {course.status === 'ARCHIVED' && (
-                      <CourseActionForm action={restoreCourseAction} courseId={course.id} label="Restore" confirmMessage="Restore this course to draft?" />
+                      <>
+                        <CourseActionForm action={restoreCourseAction} courseId={course.id} label="Restore" confirmMessage="Restore this course to draft?" />
+                        {(!course._count?.enrollments || course._count.enrollments === 0) && (
+                          <CourseActionForm action={deleteCourseAction} courseId={course.id} label="Delete" variant="danger" confirmMessage="Permanently delete this course and all its curriculum? This action cannot be undone." />
+                        )}
+                      </>
                     )}
                   </div>
                 </td>

@@ -1,6 +1,14 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://symatechs.com';
 
@@ -82,7 +90,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full scroll-smooth antialiased" suppressHydrationWarning>
       <body
-        className="flex min-h-full flex-col bg-white font-sans text-slate-900 antialiased selection:bg-secondary/20 selection:text-primary"
+        className={`${plusJakartaSans.variable} flex min-h-full flex-col bg-white font-sans text-slate-900 antialiased selection:bg-secondary/20 selection:text-primary`}
         suppressHydrationWarning
       >
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

@@ -27,6 +27,7 @@ export default async function AdminCoursesPage({ searchParams }: AdminCoursesPag
     level: getParam(params, 'level'),
     sort: getParam(params, 'sort'),
     page: getParam(params, 'page'),
+    success: getParam(params, 'success'),
   };
 
   const page = Number(currentParams.page ?? '1');
@@ -42,6 +43,11 @@ export default async function AdminCoursesPage({ searchParams }: AdminCoursesPag
 
   return (
     <div className="space-y-6">
+      {currentParams.success === 'deleted' && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+          Course permanently deleted successfully.
+        </div>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-950">Courses</h2>

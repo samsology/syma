@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen, Eye, Pencil, Users } from 'lucide-react';
 import { db } from '@/lib/db';
 import { CourseStatusBadge } from '@/components/admin/courses/CourseStatusBadge';
 import { CourseActionForm } from '@/components/admin/courses/CourseActionForm';
-import { archiveCourseAction, publishCourseAction, restoreCourseAction, unpublishCourseAction } from '../actions';
+import { archiveCourseAction, deleteCourseAction, publishCourseAction, restoreCourseAction, unpublishCourseAction } from '../actions';
 import { formatMoney } from '@/lib/payments/rules';
 
 type CourseDetailPageProps = {
@@ -93,7 +93,14 @@ export default async function CourseDetailPage({ params, searchParams }: CourseD
             {course.status === 'DRAFT' && <CourseActionForm action={publishCourseAction} courseId={course.id} label="Publish" variant="primary" confirmMessage="Publish Course? This course will become visible on the public Syma Tech website." />}
             {course.status === 'PUBLISHED' && <CourseActionForm action={unpublishCourseAction} courseId={course.id} label="Move to Draft" confirmMessage="Move this published course back to draft?" />}
             {course.status !== 'ARCHIVED' && <CourseActionForm action={archiveCourseAction} courseId={course.id} label="Archive" variant="danger" confirmMessage="Archive Course? This course will be removed from active public course listings but retained in the database." />}
-            {course.status === 'ARCHIVED' && <CourseActionForm action={restoreCourseAction} courseId={course.id} label="Restore" confirmMessage="Restore this course to draft?" />}
+            {course.status === 'ARCHIVED' && (
+              <>
+                <CourseActionForm action={restoreCourseAction} courseId={course.id} label="Restore" confirmMessage="Restore this course to draft?" />
+                {course._count.enrollments === 0 && (
+                  <CourseActionForm action={deleteCourseAction} courseId={course.id} label="Delete" variant="danger" confirmMessage="Permanently delete this course and all its curriculum? This action cannot be undone." />
+                )}
+              </>
+            )}
           </div>
         </div>
       </section>

@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import Image from 'next/image';
 import { BookOpen, ClipboardList, CreditCard, FolderOpen, LayoutDashboard, LogOut, Receipt, Settings, Users, FileText } from 'lucide-react';
 import { logoutAdminAction } from '@/app/admin/actions';
 import { AdminNavLink } from './AdminNavLink';
@@ -21,9 +23,22 @@ type AdminSidebarProps = {
 export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
   return (
     <aside className="flex h-full w-72 flex-col border-r border-slate-200 bg-white">
-      <div className="border-b border-slate-200 px-6 py-5">
-        <p className="text-sm font-black uppercase tracking-wide text-primary">Syma Tech</p>
-        <p className="mt-1 text-xs font-semibold text-slate-500">Admin CMS</p>
+      <div className="border-b border-slate-200 px-5 py-4">
+        <Link href="/admin/dashboard" className="flex items-center gap-3 transition-opacity hover:opacity-90">
+          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <Image
+              src="/logo/logo.png"
+              alt="Syma Tech Logo"
+              width={36}
+              height={36}
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div>
+            <p className="text-sm font-extrabold uppercase tracking-wide text-slate-900 font-heading">Syma Tech</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Admin CMS</p>
+          </div>
+        </Link>
       </div>
       <nav className="flex-1 space-y-1 px-4 py-5" aria-label="Admin navigation">
         {navItems.map((item) => (

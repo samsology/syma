@@ -28,12 +28,12 @@ export function AcademySection() {
       <Container className="relative z-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
           <div className="max-w-2xl">
-            <Eyebrow variant="cerulean">Professional Education</Eyebrow>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold font-heading text-white tracking-tight">
+            <Eyebrow variant="cerulean">Professional Analytics Cohorts</Eyebrow>
+            <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-black font-heading text-white tracking-tight">
               Practical Analytics Academy
             </h2>
             <p className="mt-4 text-base text-slate-300 font-sans leading-relaxed">
-              Sequential, project-driven programs engineered by practicing biostatisticians and health data systems architects. Master real sanitized clinical schemas, automated pipelines, and operational intelligence.
+              Structured, fast-paced cohorts with hands-on weekly sprints. From foundational data literacy to high-performance SQL, commercial Power BI dashboards, and healthcare analytics. Choose your track and start building.
             </p>
           </div>
           <Link

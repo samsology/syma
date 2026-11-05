@@ -60,9 +60,8 @@
   --color-amber-500: #F59E0B;
 
   /* Typography */
-  /* No remote font is currently configured; use the system stack without a network request. */
-  --font-heading: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --text-marketing-display: clamp(2.75rem, 6vw, 5rem);
   --text-marketing-page: clamp(2.25rem, 4.5vw, 3.75rem);
   --text-marketing-section: clamp(1.875rem, 3vw, 2.75rem);

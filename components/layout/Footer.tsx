@@ -33,15 +33,14 @@ export default function Footer() {
         <div className="grid gap-12 lg:grid-cols-4 md:grid-cols-2">
           {/* Column 1: Info & Socials */}
           <div className="space-y-5">
-            <Link href="/" className="inline-flex items-center gap-3 text-lg font-bold text-slate-900">
+            <Link href="/" className="inline-flex items-center">
               <Image
-                src="/logo/logo.png"
+                src="/logo/logoo.png"
                 alt="Syma Tech Solutions logo"
-                width={36}
+                width={180}
                 height={36}
-                className="h-9 w-9 rounded-lg object-contain"
+                className="h-8 w-auto object-contain"
               />
-              <span>Syma Tech Solutions</span>
             </Link>
             <p className="text-sm leading-relaxed text-slate-500 max-w-xs">
               Empowering organizations and research teams across Africa through healthcare analytics, data strategy, and professional education.

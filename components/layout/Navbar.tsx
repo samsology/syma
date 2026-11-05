@@ -45,20 +45,17 @@ export default function Navbar() {
         {/* Brand Logo & Name */}
         <Link
           href="/"
-          className="flex min-w-0 items-center gap-2 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2"
+          className="flex min-w-0 items-center gap-2.5 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean focus-visible:ring-offset-2"
           onClick={() => setIsOpen(false)}
         >
           <Image
-            src="/logo/logo.png"
+            src="/logo/logoo.png"
             alt="Syma Tech Solutions"
-            width={64}
-            height={48}
+            width={180}
+            height={36}
             priority
-            className="h-10 w-[3.35rem] shrink-0 object-contain sm:h-11 sm:w-[3.7rem]"
+            className="h-8 w-auto shrink-0 object-contain sm:h-9"
           />
-          <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-brand-navy sm:text-[10px]">
-            Intelligence
-          </span>
         </Link>
 
         {/* Desktop Navigation Links */}
