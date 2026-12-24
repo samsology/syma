@@ -218,7 +218,6 @@ export function CourseForm({ action, course, admins }: CourseFormProps) {
             required
           >
             <option value="NGN">NGN — Nigerian Naira</option>
-            <option value="USD">USD — US Dollar</option>
           </select>
           <FieldError errors={state.fieldErrors?.currency} />
         </div>
@@ -335,3 +334,4 @@ export function CourseForm({ action, course, admins }: CourseFormProps) {
     </form>
   );
 }
+

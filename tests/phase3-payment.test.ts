@@ -410,6 +410,31 @@ test('5.2: verifyPayment handles failed or abandoned provider statuses', async (
   }
 });
 
+test('5.3: verifyPayment rejects a successful response without Paystack transaction reference', async () => {
+  const origSecret = process.env.PAYSTACK_SECRET_KEY;
+  const origFetch = globalThis.fetch;
+
+  try {
+    process.env.PAYSTACK_SECRET_KEY = 'sk_test_sample_key';
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          status: true,
+          data: { id: 1234567, status: 'success', amount: 90000, currency: 'NGN' },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+
+    await assert.rejects(
+      () => paystackProvider.verifyPayment('SYM-TEST-REF-MISSING'),
+      { message: 'PAYMENT_PROVIDER_INVALID_REFERENCE' }
+    );
+  } finally {
+    process.env.PAYSTACK_SECRET_KEY = origSecret;
+    globalThis.fetch = origFetch;
+  }
+});
+
 // ---------------------------------------------------------------------------
 // SUITE 6: State Machine Invariants & Terminal State Protection
 // ---------------------------------------------------------------------------
@@ -539,4 +564,5 @@ test('7.3: Failed payment retry flow preserves original failed order intact and 
   assert.equal(newOrder.status, 'PENDING');
   assert.equal(failedOrder.status, 'FAILED');
 });
+
 

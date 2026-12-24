@@ -6,6 +6,7 @@ import { requireStudent } from '@/lib/auth/student-authorization';
 import { db } from '@/lib/db';
 import { initializePaymentSchema, verifyPaymentSchema } from '@/lib/validation/payment';
 import {
+  PAYMENT_VERIFICATION_MISMATCH_REASON,
   createOrReuseOrder,
   initializeOrderPayment,
   verifyAndSettlePayment,
@@ -58,7 +59,10 @@ export async function retryOrderPaymentAction(formData: FormData) {
 
   const failedOrder = await db.order.findUnique({
     where: { orderNumber },
-    include: { course: true },
+    include: {
+      course: true,
+      payments: { where: { failureReason: PAYMENT_VERIFICATION_MISMATCH_REASON }, select: { id: true }, take: 1 },
+    },
   });
 
   if (!failedOrder || failedOrder.studentId !== student.id) {
@@ -67,6 +71,9 @@ export async function retryOrderPaymentAction(formData: FormData) {
 
   if (failedOrder.status === 'PAID') {
     redirect(`/student/courses/${failedOrder.courseId}`);
+  }
+  if (failedOrder.payments.length > 0) {
+    redirect(`/checkout/${failedOrder.orderNumber}/status`);
   }
 
   if (failedOrder.course.status !== 'PUBLISHED') {
@@ -96,3 +103,4 @@ export async function retryOrderPaymentAction(formData: FormData) {
 
   redirect('/student/orders');
 }
+

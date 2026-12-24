@@ -242,6 +242,7 @@ export async function initializeOrderPayment(studentId: string, orderNumber: str
 }
 
 type VerificationAccess = { studentId?: string; orderNumber?: string };
+export const PAYMENT_VERIFICATION_MISMATCH_REASON = 'Provider verification did not match the stored reference, amount, currency, or purchase metadata.';
 
 function metadataMatches(metadata: unknown, expected: { orderNumber: string; studentId: string; courseId: string }) {
   if (metadata === undefined || metadata === null || metadata === '') return true;
@@ -288,7 +289,10 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
     }
     return statusResult(paidOrder, payment.status);
   }
-  if (payment.status !== 'PENDING') return statusResult(payment.order, payment.status);
+  const isStoredVerificationMismatch = payment.failureReason === PAYMENT_VERIFICATION_MISMATCH_REASON;
+  if (payment.status !== 'PENDING' && !(payment.status === 'FAILED' && isStoredVerificationMismatch)) {
+    return statusResult(payment.order, payment.status);
+  }
 
   let verified;
   try {
@@ -312,6 +316,28 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
 
   const verifiedSuccess = verified.status === 'SUCCESS' && amountMatches && currencyMatches && referenceMatches && metadataIsValid;
   const mismatch = verified.status === 'SUCCESS' && !verifiedSuccess;
+  if (mismatch) {
+    console.error('[payment-verification] successful provider transaction did not match local payment', {
+      paymentId: payment.id,
+      orderId: payment.orderId,
+      studentId: payment.order.studentId,
+      courseId: payment.order.courseId,
+      providerTransactionId: verified.providerTransactionId,
+      operation: 'verified_payment_integrity_check',
+      checks: { referenceMatches, amountMatches, currencyMatches, metadataIsValid },
+    });
+    if (payment.status === 'PENDING') {
+      await db.payment.updateMany({
+        where: { id: payment.id, status: 'PENDING' },
+        data: {
+          verifiedAt: new Date(),
+          providerTransactionId: verified.providerTransactionId,
+          failureReason: PAYMENT_VERIFICATION_MISMATCH_REASON,
+        },
+      });
+    }
+    return { verificationMismatch: true as const, order: payment.order };
+  }
   const nextStatus = mismatch ? 'FAILED' : verified.status;
 
   const order = await db.$transaction(async (tx) => {
@@ -320,19 +346,21 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
       include: { order: true },
     });
 
-    if (currentPayment.status !== 'PENDING') return currentPayment.order;
-    if (!canTransitionPaymentStatus(currentPayment.status, nextStatus)) return currentPayment.order;
+    const retryingVerifiedMismatch =
+      currentPayment.status === 'FAILED' &&
+      currentPayment.failureReason === PAYMENT_VERIFICATION_MISMATCH_REASON &&
+      nextStatus === 'SUCCESS';
+    if (currentPayment.status !== 'PENDING' && !retryingVerifiedMismatch) return currentPayment.order;
+    if (!retryingVerifiedMismatch && !canTransitionPaymentStatus(currentPayment.status, nextStatus)) return currentPayment.order;
 
     const updated = await tx.payment.updateMany({
-      where: { id: currentPayment.id, status: 'PENDING' },
+      where: { id: currentPayment.id, status: currentPayment.status },
       data: {
         status: nextStatus,
         paidAt: nextStatus === 'SUCCESS' ? verified.paidAt ?? new Date() : null,
         verifiedAt: new Date(),
         providerTransactionId: verified.providerTransactionId,
-        failureReason: mismatch
-          ? 'Provider verification did not match the stored reference, amount, currency, or purchase metadata.'
-          : verified.failureReason ?? null,
+        failureReason: verified.failureReason ?? null,
       },
     });
     if (updated.count !== 1) {
@@ -340,7 +368,12 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
       return latest.order;
     }
 
-    if (nextStatus === 'SUCCESS' && currentPayment.order.status !== 'PAID' && currentPayment.order.status !== 'REFUNDED') {
+    if (
+      nextStatus === 'SUCCESS' &&
+      currentPayment.order.status !== 'PAID' &&
+      currentPayment.order.status !== 'REFUNDED' &&
+      (currentPayment.order.status === 'PENDING' || (retryingVerifiedMismatch && currentPayment.order.status === 'FAILED'))
+    ) {
       const paidAt = verified.paidAt ?? new Date();
       return tx.order.update({
         where: { id: currentPayment.orderId },
@@ -348,10 +381,10 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
       });
     }
 
-    if (nextStatus === 'FAILED' && currentPayment.order.status === 'PENDING') {
+    if (nextStatus === 'FAILED' && currentPayment.status === 'PENDING' && currentPayment.order.status === 'PENDING') {
       return tx.order.update({ where: { id: currentPayment.orderId }, data: { status: 'FAILED' } });
     }
-    if (nextStatus === 'CANCELLED' && currentPayment.order.status === 'PENDING') {
+    if (nextStatus === 'CANCELLED' && currentPayment.status === 'PENDING' && currentPayment.order.status === 'PENDING') {
       return tx.order.update({ where: { id: currentPayment.orderId }, data: { status: 'CANCELLED' } });
     }
     if (nextStatus === 'REFUNDED' && currentPayment.order.status === 'PAID') {

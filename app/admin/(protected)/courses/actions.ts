@@ -19,8 +19,7 @@ const duplicateSlugMessage = 'A course with this slug already exists.';
 function courseDataFromForm(formData: FormData) {
   const instructorId = String(formData.get('instructorId') ?? '').trim();
   const rawPrice = formData.get('price');
-  const rawCurrency = String(formData.get('currency') ?? '').toUpperCase();
-  const currency = rawCurrency === 'USD' || rawCurrency === 'NGN' ? rawCurrency : undefined;
+  const currency = 'NGN' as const;
   const isFree = formData.get('isFree') === 'on' || formData.get('isFree') === 'true';
   const priceMinor = isFree ? 0 : parseMajorAmountToMinor(rawPrice, currency ?? 'NGN') ?? Number.NaN;
 
@@ -39,7 +38,7 @@ function courseDataFromForm(formData: FormData) {
     level: formData.get('level'),
     duration: formData.get('duration'),
     priceMinor,
-    currency: rawCurrency,
+    currency,
     isFree,
     benefits,
     cta: String(formData.get('cta') ?? 'Apply Today').trim() || 'Apply Today',
@@ -243,4 +242,5 @@ export async function deleteCourseAction(formData: FormData) {
   revalidatePath('/programs');
   redirect('/admin/courses?success=deleted');
 }
+
 
