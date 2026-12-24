@@ -118,6 +118,9 @@ export const paystackProvider: PaymentProviderAdapter = {
     if (!response.ok || !json.status || !json.data) {
       throw new Error('PAYMENT_PROVIDER_UNAVAILABLE');
     }
+    if (typeof json.data.reference !== 'string' || json.data.reference.trim().length === 0) {
+      throw new Error('PAYMENT_PROVIDER_INVALID_REFERENCE');
+    }
 
     const currency: Currency | null =
       json.data.currency === 'USD' || json.data.currency === 'NGN' ? json.data.currency : null;
@@ -136,7 +139,7 @@ export const paystackProvider: PaymentProviderAdapter = {
 
     return {
       provider: 'PAYSTACK',
-      providerReference: json.data.reference ?? reference,
+      providerReference: json.data.reference,
       status,
       providerTransactionId: json.data.id === undefined ? null : String(json.data.id),
       amountMinor: Number.isSafeInteger(json.data.amount) ? json.data.amount! : null,
@@ -167,3 +170,4 @@ export const paystackProvider: PaymentProviderAdapter = {
     }
   },
 };
+

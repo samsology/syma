@@ -276,13 +276,27 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
   if (!payment) return { error: 'PAYMENT_NOT_FOUND' } as const;
   if (access.studentId && payment.order.studentId !== access.studentId) return { error: 'PAYMENT_NOT_FOUND' } as const;
   if (access.orderNumber && payment.order.orderNumber !== access.orderNumber) return { error: 'PAYMENT_NOT_FOUND' } as const;
-  if (payment.status === 'SUCCESS' && payment.order.status === 'PAID') return { order: payment.order } as const;
+  if (payment.status === 'SUCCESS') {
+    const paidOrder = payment.order.status === 'PAID'
+      ? payment.order
+      : await db.order.update({
+          where: { id: payment.orderId, status: 'PENDING' },
+          data: { status: 'PAID', paidAt: payment.paidAt ?? new Date() },
+        });
+    if (paidOrder.status === 'PAID') {
+      return recoverPaymentEnrollment(payment.id, paidOrder.id, paidOrder.studentId, paidOrder.courseId, paidOrder.paidAt ?? payment.paidAt ?? new Date());
+    }
+    return statusResult(paidOrder, payment.status);
+  }
   if (payment.status !== 'PENDING') return statusResult(payment.order, payment.status);
 
   let verified;
   try {
     verified = await getPaymentProvider().verifyPayment(reference);
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'PAYMENT_PROVIDER_INVALID_REFERENCE') {
+      return { error: 'PAYMENT_PROVIDER_INVALID_REFERENCE' } as const;
+    }
     return { error: 'PAYMENT_PROVIDER_UNAVAILABLE' } as const;
   }
   const amountMatches = verified.amountMinor !== null && verified.amountMinor === payment.amountMinor && verified.amountMinor === payment.order.amountMinor;
@@ -328,32 +342,10 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
 
     if (nextStatus === 'SUCCESS' && currentPayment.order.status !== 'PAID' && currentPayment.order.status !== 'REFUNDED') {
       const paidAt = verified.paidAt ?? new Date();
-      const paidOrder = await tx.order.update({
+      return tx.order.update({
         where: { id: currentPayment.orderId },
         data: { status: 'PAID', paidAt },
       });
-
-      const enrollment = await tx.enrollment.findUnique({
-        where: { studentId_courseId: { studentId: paidOrder.studentId, courseId: paidOrder.courseId } },
-      });
-      if (!enrollment) {
-        await tx.enrollment.create({
-          data: {
-            studentId: paidOrder.studentId,
-            courseId: paidOrder.courseId,
-            status: 'ACTIVE',
-            source: 'PAYMENT',
-            orderId: paidOrder.id,
-            startedAt: paidAt,
-          },
-        });
-      } else if (enrollment.status === 'PENDING' || enrollment.status === 'CANCELLED') {
-        await tx.enrollment.update({
-          where: { id: enrollment.id },
-          data: { status: 'ACTIVE', source: 'PAYMENT', orderId: paidOrder.id, startedAt: enrollment.startedAt ?? paidAt },
-        });
-      }
-      return paidOrder;
     }
 
     if (nextStatus === 'FAILED' && currentPayment.order.status === 'PENDING') {
@@ -373,5 +365,46 @@ export async function verifyAndSettlePayment(reference: string, access: Verifica
     return currentPayment.order;
   });
 
+  if (nextStatus === 'SUCCESS' && order.status === 'PAID') {
+    return recoverPaymentEnrollment(payment.id, order.id, payment.order.studentId, payment.order.courseId, order.paidAt ?? verified.paidAt ?? new Date());
+  }
+
   return statusResult(order, nextStatus);
 }
+
+async function recoverPaymentEnrollment(paymentId: string, orderId: string, studentId: string, courseId: string, paidAt: Date) {
+  try {
+    const result = await db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payment-enrollment:${studentId}:${courseId}`}))`;
+      const enrollment = await tx.enrollment.findUnique({
+        where: { studentId_courseId: { studentId, courseId } },
+      });
+      if (!enrollment) {
+        await tx.enrollment.create({
+          data: { studentId, courseId, status: 'ACTIVE', source: 'PAYMENT', orderId, startedAt: paidAt },
+        });
+      } else if (enrollment.status === 'PENDING' || enrollment.status === 'CANCELLED') {
+        await tx.enrollment.update({
+          where: { id: enrollment.id },
+          data: { status: 'ACTIVE', source: 'PAYMENT', orderId, startedAt: enrollment.startedAt ?? paidAt },
+        });
+      }
+      return enrollment?.status === 'SUSPENDED' ? 'suspended' as const : 'active' as const;
+    });
+    const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+    if (result === 'suspended') return { order, enrollmentSuspended: true as const };
+    return { order } as const;
+  } catch (error) {
+    console.error('[payment-recovery] enrollment recovery failed', {
+      paymentId,
+      orderId,
+      studentId,
+      courseId,
+      operation: 'enrollment_recovery',
+      errorMessage: error instanceof Error ? error.message : 'Unknown error',
+    });
+    const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+    return { order, enrollmentPending: true as const };
+  }
+}
+

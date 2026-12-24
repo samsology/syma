@@ -27,6 +27,9 @@ export async function POST(request: NextRequest) {
       if ('pending' in result && result.pending) {
         return NextResponse.json({ received: false, error: 'Verification is still pending' }, { status: 503 });
       }
+      if ('enrollmentPending' in result && result.enrollmentPending) {
+        return NextResponse.json({ received: false, error: 'Enrollment recovery is pending' }, { status: 503 });
+      }
     } catch {
       return NextResponse.json({ received: false, error: 'Temporary processing failure' }, { status: 503 });
     }
@@ -34,3 +37,4 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ received: true });
 }
+
