@@ -143,7 +143,7 @@ export default function ConsultationPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Phone className="w-3.5 h-3.5 text-brand-cerulean shrink-0" />
-                  <span className="font-medium">+234 810 528 5057</span>
+                  <a href="tel:+2349123804561" className="font-medium hover:text-brand-cerulean">+234 912 380 4561</a>
                 </div>
               </div>
             </div>

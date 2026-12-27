@@ -79,10 +79,10 @@ export default function ContactPage() {
                       Consulting Inquiries & WhatsApp
                     </strong>
                     <a
-                      href="tel:+2347026954912"
+                      href="tel:+2349123804561"
                       className="hover:text-brand-cerulean font-semibold text-slate-700 transition-colors"
                     >
-                      +234 702 695 4912
+                      +234 912 380 4561
                     </a>
                   </div>
                 </div>
