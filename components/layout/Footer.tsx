@@ -12,10 +12,9 @@ const services = [
 ];
 
 const programs = [
-  { href: '/programs/introduction-to-data-literacy', label: 'Introduction to Data Literacy' },
-  { href: '/programs/introduction-to-data-analytics', label: 'Introduction to Data Analytics' },
-  { href: '/programs/introduction-to-data-science', label: 'Introduction to Data Science' },
-  { href: '/programs/healthcare-analytics', label: 'Healthcare Analytics' },
+  { href: '/programs', label: 'Explore programmes' },
+  { href: '/student/login', label: 'Student login' },
+  { href: '/student/register', label: 'Create an account' },
 ];
 
 const companyLinks = [
@@ -102,9 +101,9 @@ export default function Footer() {
           {/* Column 4: Newsletter & Contact */}
           <div className="space-y-6">
             <div>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Newsletter</h2>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Learning resources</h2>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                Email subscriptions are not available yet. Explore the insights library for current articles.
+                <Link href="/insights" className="font-semibold text-brand-navy hover:underline">Explore the insights library</Link>
               </p>
             </div>
             <div className="space-y-2 text-xs border-t border-slate-100 pt-4">
