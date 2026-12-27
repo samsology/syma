@@ -5,7 +5,33 @@ import {
   sendEnrollmentConfirmation,
   sendConsultationConfirmation,
   sendContactConfirmation,
+  sendStudentWelcomeEmail,
 } from '../lib/email/email';
+
+test('student welcome email includes dashboard guidance and escapes the name', async () => {
+  const originalFetch = global.fetch;
+  const originalKey = process.env.BREVO_API_KEY;
+  const originalUrl = process.env.APP_URL;
+  try {
+    process.env.BREVO_API_KEY = 'test-key';
+    process.env.APP_URL = 'https://symatechs.com/';
+    global.fetch = async (_url, init) => {
+      const payload = JSON.parse(String(init?.body));
+      assert.equal(payload.subject, 'Welcome to Syma Tech');
+      assert.match(payload.htmlContent, /&lt;Student&gt;/);
+      assert.match(payload.textContent, /https:\/\/symatechs\.com\/student/);
+      return new Response('{}', { status: 201 });
+    };
+    const result = await sendStudentWelcomeEmail({ firstName: '<Student>', email: 'student@example.com' });
+    assert.equal(result.success, true);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.BREVO_API_KEY;
+    else process.env.BREVO_API_KEY = originalKey;
+    if (originalUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = originalUrl;
+  }
+});
 
 test('1. sendTransactionalEmail returns skipped when BREVO_API_KEY is not configured', async () => {
   const originalKey = process.env.BREVO_API_KEY;

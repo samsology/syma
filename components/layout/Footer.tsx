@@ -38,7 +38,7 @@ export default function Footer() {
                 alt="Syma Tech Solutions logo"
                 width={180}
                 height={36}
-                className="h-8 w-auto object-contain"
+                className="h-[12.8px] w-auto object-contain"
               />
             </Link>
             <p className="text-sm leading-relaxed text-slate-500 max-w-xs">

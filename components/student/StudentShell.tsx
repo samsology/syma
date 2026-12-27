@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { BookOpen, LayoutDashboard, LogOut, Receipt, Shield, User } from 'lucide-react';
+import { BookOpen, FolderOpen, MessageSquareText, LayoutDashboard, LogOut, Receipt, Shield, User } from 'lucide-react';
 import { MobileDisclosure } from '@/components/ui/MobileDisclosure';
 import { logoutStudentAction } from '@/app/student/actions';
 import type { StudentSessionUser } from '@/lib/auth/student-session';
@@ -8,6 +8,8 @@ import type { StudentSessionUser } from '@/lib/auth/student-session';
 const links = [
   { href: '/student', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/programs', label: 'Programmes', icon: BookOpen },
+  { href: '/student/resources', label: 'Resources', icon: FolderOpen },
+  { href: '/student/feedback', label: 'Feedback', icon: MessageSquareText },
   { href: '/student/orders', label: 'Orders', icon: Receipt },
   { href: '/student/profile', label: 'Profile', icon: User },
   { href: '/student/profile/security', label: 'Account settings', icon: Shield },
@@ -30,10 +32,10 @@ export function StudentShell({ student, children }: { student: StudentSessionUse
   );
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white print:hidden">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/student" className="flex items-center gap-3">
-            <Image src="/logo/logo.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-contain" />
+            <Image src="/logo/logo.png" alt="" width={36} height={36} className="h-[14.4px] w-[14.4px] rounded-lg object-contain" />
             <span><span className="block text-sm font-extrabold text-slate-950">Syma Tech</span><span className="block text-xs font-semibold text-brand-navy">Student portal</span></span>
           </Link>
           <nav aria-label="Student navigation" className="hidden items-center gap-1 lg:flex">{navigation}</nav>
@@ -43,9 +45,10 @@ export function StudentShell({ student, children }: { student: StudentSessionUse
         </div>
       </header>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <p className="mb-4 text-sm text-slate-600">Signed in as <span className="font-semibold text-slate-900">{student.firstName} {student.lastName}</span></p>
+        <p className="mb-4 text-sm text-slate-600 print:hidden">Signed in as <span className="font-semibold text-slate-900">{student.firstName} {student.lastName}</span></p>
         {children}
       </div>
     </div>
   );
 }
+

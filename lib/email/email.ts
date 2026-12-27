@@ -137,6 +137,19 @@ function escapeHtml(value: string) {
     .replace(/'/g, '&#039;');
 }
 
+export async function sendStudentWelcomeEmail(input: { firstName: string; email: string }) {
+  const origin = process.env.APP_URL?.trim().replace(/\/$/, '');
+  const dashboardUrl = origin ? `${origin}/student` : undefined;
+  const name = escapeHtml(input.firstName);
+  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#1e293b;line-height:1.6">
+    <h2 style="color:#0f172a">Welcome to Syma Tech, ${name}</h2>
+    <p>Your student account is ready. Visit your dashboard to choose a programme, follow your onboarding checklist and start learning.</p>
+    ${dashboardUrl ? `<p><a href="${escapeHtml(dashboardUrl)}" style="background:#0284c7;color:white;padding:12px 20px;border-radius:8px;display:inline-block;text-decoration:none">Open student dashboard</a></p>` : '<p>Visit the student dashboard on the Syma Tech website to get started.</p>'}
+    <p>Syma Tech Solutions</p></div>`;
+  const text = `Welcome to Syma Tech, ${input.firstName}.\n\nYour student account is ready. Visit your dashboard to choose a programme and follow your onboarding checklist.${dashboardUrl ? `\n${dashboardUrl}` : ''}\n\nSyma Tech Solutions`;
+  return sendTransactionalEmail({ to: input.email, subject: 'Welcome to Syma Tech', html, text });
+}
+
 export async function sendEnrollmentConfirmation(input: {
   fullName: string;
   email: string;

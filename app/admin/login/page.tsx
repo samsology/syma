@@ -26,7 +26,7 @@ export default async function AdminLoginPage() {
               width={180}
               height={36}
               priority
-              className="h-8 w-auto object-contain"
+              className="h-[12.8px] w-auto object-contain"
             />
           </Link>
           <h1 className="mt-4 text-2xl font-extrabold text-slate-950 font-heading sm:text-3xl">Admin Login</h1>

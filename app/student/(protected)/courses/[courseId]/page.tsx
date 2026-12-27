@@ -115,6 +115,7 @@ export default async function StudentCoursePage({ params }: StudentCoursePagePro
         </p>
         <h1 className="mt-2 text-3xl font-black text-slate-950">{course.title}</h1>
         <p className="mt-3 max-w-3xl text-slate-600">{course.description}</p>
+        <Link href={`/student/courses/${course.id}/certificate`} className="text-link mt-3">View certificate progress</Link>
         <div className="mt-5 max-w-xl">
           <div className="flex items-center justify-between text-xs font-black tracking-wide text-slate-500 uppercase">
             <span>{progress.percentage}% complete</span>
@@ -136,7 +137,7 @@ export default async function StudentCoursePage({ params }: StudentCoursePagePro
               Resume Lesson
             </Link>
           ) : progress.isComplete ? (
-            <p className="mt-4 text-sm font-black text-emerald-700">Course completed.</p>
+            <p className="mt-4 text-sm font-black text-emerald-700">All lessons completed.</p>
           ) : null}
         </div>
         {quizProgress.totalQuizzes > 0 && (

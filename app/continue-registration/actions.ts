@@ -11,7 +11,7 @@ import {
   hashRegistrationToken,
 } from '@/lib/auth/registration-token';
 import { createStudentSession } from '@/lib/auth/student-session';
-import { sendEnrollmentConfirmation } from '@/lib/email/email';
+import { sendEnrollmentConfirmation, sendStudentWelcomeEmail } from '@/lib/email/email';
 
 type FieldErrors = Record<string, string[] | undefined>;
 
@@ -202,13 +202,20 @@ export async function completeStudentRegistrationAction(
   // Automatically authenticate new student and establish session
   await createStudentSession(newStudentId);
 
+  // A delivery failure should not interrupt a completed registration.
+  const welcome = await sendStudentWelcomeEmail({
+    firstName: parsed.data.firstName,
+    email: application.email,
+  });
+  if (!welcome.success) console.warn('Student welcome email was not delivered:', welcome.error);
+
   // If a course is associated, redirect straight to course enrollment & payment
   if (enrolledCourseId) {
     redirect(`/student/enroll?courseId=${enrolledCourseId}`);
   }
 
-  // Otherwise redirect to courses catalog
-  redirect('/programs');
+  // Introduce new students to their dashboard and onboarding checklist.
+  redirect('/student');
 }
 
 const resendSchema = z.object({

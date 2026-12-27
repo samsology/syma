@@ -25,13 +25,13 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
     <aside className="flex h-full w-72 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-200 px-5 py-4">
         <Link href="/admin/dashboard" className="flex items-center gap-3 transition-opacity hover:opacity-90">
-          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <Image
               src="/logo/logo.png"
               alt="Syma Tech Logo"
               width={36}
               height={36}
-              className="h-full w-full object-contain"
+              className="h-[10.4px] w-[10.4px] object-contain"
             />
           </div>
           <div>

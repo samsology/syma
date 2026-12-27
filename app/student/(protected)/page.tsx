@@ -6,19 +6,17 @@ import {
   Clock,
   FileCheck2,
   HelpCircle,
-  PlayCircle,
-  Presentation,
   Sparkles,
   Trophy,
   AlertCircle,
   ChevronRight,
-  ExternalLink,
   GraduationCap,
 } from 'lucide-react';
 import { requireStudent } from '@/lib/auth/student-authorization';
 import { getStudentDashboard } from '@/lib/student-course/queries';
 import { db } from '@/lib/db';
 import { formatMoney } from '@/lib/payments/rules';
+import { StudentOnboarding } from '@/components/student/StudentOnboarding';
 
 export default async function StudentDashboardPage() {
   const student = await requireStudent();
@@ -225,14 +223,14 @@ export default async function StudentDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-12">
-      {enrollments.length === 0 && (
-        <section className="surface-card p-6">
-          <p className="section-kicker">Getting started</p>
-          <h2 className="text-xl font-bold text-slate-950">Find your first programme</h2>
-          <p className="mt-2 text-sm text-slate-600">Your account is ready. Compare programmes, review the details and complete enrolment to begin learning.</p>
-          <Link href="/programs" className="text-link mt-4">Explore programmes <ArrowRight size={17} /></Link>
-        </section>
-      )}
+      <StudentOnboarding
+        firstName={student.firstName}
+        hasEnrollment={enrollments.length > 0}
+        hasCompletedLesson={totalCompletedLessons > 0}
+        learningHref={activeEnrollment ? (activeEnrollment.progress.nextLessonId
+          ? `/student/courses/${activeEnrollment.course.id}/lessons/${activeEnrollment.progress.nextLessonId}`
+          : `/student/courses/${activeEnrollment.course.id}`) : undefined}
+      />
       {/* 1. Header & Quick KPI Stat Strip */}
       <section className="space-y-4" style={{ order: -3 }}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -551,7 +549,7 @@ export default async function StudentDashboardPage() {
                     const isSubmitted = !!submission;
                     const isUnderReview = submission?.status === 'SUBMITTED';
                     const isNeedsRevision = submission?.status === 'NEEDS_REVISION';
-                    const isApproved = submission?.status === 'APPROVED';
+                      const isApproved = submission?.status === 'REVIEWED';
 
                     return (
                       <div
@@ -576,7 +574,7 @@ export default async function StudentDashboardPage() {
                         <div className="flex flex-col items-end gap-1 shrink-0">
                           {isApproved ? (
                             <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                              Approved
+                                Reviewed
                             </span>
                           ) : isNeedsRevision ? (
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">

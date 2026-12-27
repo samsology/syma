@@ -39,7 +39,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
       <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/" onClick={closeMenus} className="shrink-0">
-          <Image src="/logo/logoo.png" alt="Syma Tech Solutions home" width={180} height={36} priority className="h-8 w-auto object-contain" />
+          <Image src="/logo/logoo.png" alt="Syma Tech Solutions home" width={180} height={36} priority className="h-[12.8px] w-auto object-contain" />
         </Link>
         <nav aria-label="Primary" className="hidden items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1 lg:flex">
           {primaryLinks.map(navLink)}
@@ -64,3 +64,4 @@ export default function Navbar() {
     </header>
   );
 }
+
