@@ -91,7 +91,7 @@ export async function registerStudentAction(
   }
   await recordStudentLoginAttempt(registrationKey);
 
-  let selectedCourse: { id: string; title: string; slug: string; status: string; isFree: boolean; priceMinor: number; currency: any } | null = null;
+  let selectedCourse: { id: string; title: string; slug: string; status: string; isFree: boolean; priceMinor: number; currency: import("@prisma/client").Currency } | null = null;
   if (parsed.data.courseId) {
     selectedCourse = await db.course.findFirst({
       where: {

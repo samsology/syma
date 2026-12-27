@@ -37,7 +37,7 @@ interface LessonWorkspaceProps {
     weekNumber: number;
     weekTitle: string;
     moduleTitle: string;
-    resources: any[];
+    resources: import("@prisma/client").LessonResource[];
   };
   weeks: WeeklyCurriculumWeek[];
   previousLesson: { id: string; title: string } | null;
@@ -55,7 +55,7 @@ interface LessonWorkspaceProps {
   quizAttempts: { quizId: string; passed: boolean; score: number }[];
   quizBestScores: Record<string, number>;
   quizOverrides: { quizId: string; additionalAttempts: number; progressionGranted: boolean }[];
-  setLessonProgressAction: (formData: FormData) => Promise<any>;
+  setLessonProgressAction: (formData: FormData) => Promise<void>;
 }
 
 export function LessonWorkspace({

@@ -22,16 +22,16 @@ export default async function PreviewCoursePage({ params }: PreviewCoursePagePro
 
   if (!course) notFound();
 
-  const totalModules = course.weeks.reduce((sum: number, w: any) => sum + w.modules.length, 0);
+  const totalModules = course.weeks.reduce((sum: number, w) => sum + w.modules.length, 0);
   const totalLessons = course.weeks.reduce(
-    (sum: number, w: any) => sum + w.modules.reduce((mSum: number, m: any) => mSum + m.lessons.length, 0),
+    (sum: number, w) => sum + w.modules.reduce((mSum: number, m) => mSum + m.lessons.length, 0),
     0
   );
   const totalResources = course.weeks.reduce(
-    (sum: number, w: any) =>
+    (sum: number, w) =>
       sum +
       w.modules.reduce(
-        (mSum: number, m: any) => mSum + m.lessons.reduce((lSum: number, l: any) => lSum + (l.resources?.length || 0), 0),
+        (mSum: number, m) => mSum + m.lessons.reduce((lSum: number, l) => lSum + (l.resources?.length || 0), 0),
         0
       ),
     0
@@ -175,7 +175,7 @@ export default async function PreviewCoursePage({ params }: PreviewCoursePagePro
                                 {module.lessons.length === 0 ? (
                                   <p className="text-xs text-slate-400 italic">No lessons in this module.</p>
                                 ) : (
-                                  module.lessons.map((lesson: any) => (
+                                  module.lessons.map((lesson) => (
                                     <div
                                       key={lesson.id}
                                       className="rounded-md border border-slate-100 bg-slate-50/70 p-3 text-sm space-y-2"
@@ -242,7 +242,7 @@ export default async function PreviewCoursePage({ params }: PreviewCoursePagePro
                                             Resources ({lesson.resources.length})
                                           </p>
                                           <div className="mt-1 flex flex-wrap gap-2">
-                                            {lesson.resources.map((res: any) => (
+                                            {lesson.resources.map((res) => (
                                               <a
                                                 key={res.id}
                                                 href={res.fileUrl}

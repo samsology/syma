@@ -324,7 +324,7 @@ export function ModuleQuizForm({
             </label>
             <select
               name="attemptPolicy"
-              defaultValue={(quiz as any)?.attemptPolicy ?? 'UNLIMITED'}
+              defaultValue={quiz?.attemptPolicy ?? 'UNLIMITED'}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
             >
               <option value="UNLIMITED">Unlimited Attempts (Recommended)</option>
@@ -447,7 +447,7 @@ export function ModuleQuizForm({
                 type="checkbox"
                 name="requirePassingToProgress"
                 value="true"
-                defaultChecked={(quiz as any)?.requirePassingToProgress ?? true}
+                defaultChecked={quiz?.requirePassingToProgress ?? true}
                 className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
               />
               <span>Require Passing Score to Unlock Next Module</span>
@@ -457,7 +457,7 @@ export function ModuleQuizForm({
                 type="checkbox"
                 name="allowLearningAfterExhausted"
                 value="true"
-                defaultChecked={(quiz as any)?.allowLearningAfterExhausted ?? true}
+                defaultChecked={quiz?.allowLearningAfterExhausted ?? true}
                 className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
               />
               <span>Allow Lesson Reviews After Attempts Exhausted</span>
@@ -467,7 +467,7 @@ export function ModuleQuizForm({
                 type="checkbox"
                 name="allowAttemptRequests"
                 value="true"
-                defaultChecked={(quiz as any)?.allowAttemptRequests ?? true}
+                defaultChecked={quiz?.allowAttemptRequests ?? true}
                 className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
               />
               <span>Allow Students to Request Extra Attempts</span>

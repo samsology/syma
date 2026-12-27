@@ -306,21 +306,21 @@ test('Phase PDF.7: isPdfFile accurately classifies PDF file types and URLs', () 
 // 8. PDF Validation Magic Bytes Check
 // ---------------------------------------------------------------------------
 test('Phase PDF.8: PDF binary validator correctly accepts valid PDFs and rejects HTML/JSON error responses', () => {
-  function validatePdfBytes(buffer: ArrayBufferLike): boolean {
-    const headerBytes = new Uint8Array(buffer.slice(0, 5));
+  function validatePdfBytes(buffer: Uint8Array): boolean {
+    const headerBytes = buffer.subarray(0, 5);
     const headerStr = String.fromCharCode(...headerBytes);
     return headerStr.startsWith('%PDF');
   }
 
   // 1. Valid PDF buffer
   const validBuffer = generateNinePagePdfBuffer();
-  assert.equal(validatePdfBytes(validBuffer.buffer), true);
+  assert.equal(validatePdfBytes(validBuffer), true);
 
   // 2. JSON error response from expired API token
   const jsonError = Buffer.from(JSON.stringify({ success: false, error: 'Unauthorized session' }));
-  assert.equal(validatePdfBytes(jsonError.buffer), false);
+  assert.equal(validatePdfBytes(jsonError), false);
 
   // 3. HTML 404 or Cloudflare Error page
   const htmlError = Buffer.from('<!DOCTYPE html><html><body>Error 403 Forbidden</body></html>');
-  assert.equal(validatePdfBytes(htmlError.buffer), false);
+  assert.equal(validatePdfBytes(htmlError), false);
 });

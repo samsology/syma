@@ -103,7 +103,7 @@ export default async function StudentLessonPage({ params }: StudentLessonPagePro
       .filter((q): q is NonNullable<typeof q> => !!q && q.status === 'PUBLISHED')
       .map((q) => q.id)
   );
-  const quizProgress = summarizeCumulativeQuizScore(quizIds, allQuizAttempts as any);
+  const quizProgress = summarizeCumulativeQuizScore(quizIds, allQuizAttempts);
   const quizBestScores: Record<string, number> = {};
   for (const [key, value] of quizProgress.bestByQuiz.entries()) {
     quizBestScores[key] = value.score;
@@ -115,7 +115,7 @@ export default async function StudentLessonPage({ params }: StudentLessonPagePro
       courseId={courseId}
       courseTitle={enrollment.course.title}
       lesson={lesson}
-      weeks={enrollment.course.weeks as any}
+      weeks={enrollment.course.weeks}
       previousLesson={previousLesson ? { id: previousLesson.id, title: previousLesson.title } : null}
       nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
       isCompleted={isCompleted}

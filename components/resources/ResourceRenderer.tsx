@@ -127,6 +127,8 @@ export function ResourceRenderer({
   };
 
   useEffect(() => {
+    // Refresh the displayed resource when its source changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     return fetchAccessUrl();
   }, [targetId, sourceType, fileUrl, isR2Url]);
 

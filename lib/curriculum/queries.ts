@@ -73,7 +73,7 @@ export async function getCourseWithCurriculum(idOrSlug: string) {
     quizzesByModule.set(quiz.moduleId, quiz);
   }
 
-  const modulesByWeek = new Map<string, any[]>();
+  const modulesByWeek = new Map<string, (typeof modules[number] & { lessons: typeof lessons; quiz: (typeof quizzes)[number] | null })[]>();
   for (const mod of modules) {
     const fullModule = {
       ...mod,

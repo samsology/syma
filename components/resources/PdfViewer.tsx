@@ -130,7 +130,7 @@ export function PdfViewer({
   const abortControllerRef = useRef<AbortController | null>(null);
   const timeoutCleanupRef = useRef<(() => void) | null>(null);
   const renderGenerationRef = useRef(0);
-  const viewerStartedAtRef = useRef(performance.now());
+  const viewerStartedAtRef = useRef(0);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const hasRenderedActivePageRef = useRef(false);
@@ -193,7 +193,6 @@ export function PdfViewer({
     const loadStartedAt = performance.now();
     let stage = 'engine';
     let hasReportedFirstResponse = false;
-    let overallTimeout: ReturnType<typeof setTimeout> | undefined;
     let inactivityTimeout: ReturnType<typeof setTimeout> | undefined;
     const clearTimeouts = () => {
       clearTimeout(overallTimeout);
@@ -222,7 +221,7 @@ export function PdfViewer({
         PDF_LOAD_INACTIVITY_MS
       );
     };
-    overallTimeout = setTimeout(() => failForTimeout(stage, 'overall'), PDF_LOAD_MAX_MS);
+    const overallTimeout = setTimeout(() => failForTimeout(stage, 'overall'), PDF_LOAD_MAX_MS);
     resetInactivityTimeout();
     timeoutCleanupRef.current = clearTimeouts;
 
@@ -380,6 +379,8 @@ export function PdfViewer({
   }, [cacheKey, preferredStreamUrl, resolvedKey, fileUrl, initialPage]);
 
   useEffect(() => {
+    // The viewer resets its state whenever the source changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadPdf();
     return () => {
       timeoutCleanupRef.current?.();
@@ -517,6 +518,8 @@ export function PdfViewer({
   // Trigger render on active page change
   useEffect(() => {
     if (pdfDoc && !isLoading) {
+      // Rendering updates the canvas and its progress state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       renderCurrentPage();
     }
   }, [pdfDoc, currentPage, isLoading, renderCurrentPage]);
@@ -550,6 +553,8 @@ export function PdfViewer({
     if (!pdfDoc || totalPages <= 1 || !firstSlideRendered || isLoading) return;
 
     let isCancelled = false;
+    // Reset the thumbnail cache when the document length changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setThumbnails((prev) => (prev.length === totalPages ? prev : new Array(totalPages).fill(null)));
     let activeThumbnailRender: { cancel: () => void; promise: Promise<void> } | null = null;
 

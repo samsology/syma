@@ -188,6 +188,8 @@ export function PowerPointViewer({
   }, [fileUrl]);
 
   useEffect(() => {
+    // Reload the viewer when its source changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadPresentation();
   }, [loadPresentation]);
 
