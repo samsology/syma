@@ -1,29 +1,21 @@
 import { MetadataRoute } from 'next';
-import { OFFICIAL_COURSES } from '@/lib/courses/catalog';
+import { db } from '@/lib/db';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://symatechs.com';
+export const revalidate = 3600;
 
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://symatechs.com').replace(/\/$/, '');
   const staticRoutes = [
-    '',
-    '/about',
-    '/consultation',
-    '/contact',
-    '/enroll',
-    '/solutions',
-    '/portfolio',
-    '/programs',
-    '/insights',
+    '', '/about', '/consultation', '/contact', '/solutions',
+    '/portfolio', '/programs', '/insights',
   ];
-
-  const courseRoutes = OFFICIAL_COURSES.map((course) => `/programs/${course.slug}`);
-
-  const allRoutes = [...staticRoutes, ...courseRoutes];
-
-  return allRoutes.map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: new Date().toISOString(),
+  const courses = await db.course.findMany({
+    where: { status: 'PUBLISHED' },
+    select: { slug: true },
+  }).catch(() => []);
+  return [...staticRoutes, ...courses.map((course) => '/programs/' + course.slug)].map((route) => ({
+    url: baseUrl + route,
     changeFrequency: 'weekly' as const,
-    priority: route === '' ? 1.0 : route.startsWith('/programs') || route === '/solutions' ? 0.9 : 0.8,
+    priority: route === '' ? 1 : route.startsWith('/programs') ? 0.9 : 0.7,
   }));
 }

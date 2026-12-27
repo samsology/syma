@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ProgramsPageContent from './ProgramsPageContent';
 import { db } from '@/lib/db';
+import { getPublishedCourseCards } from '@/lib/courses/public-catalog';
 import { getCurrentStudent } from '@/lib/auth/student-session';
 
 export const metadata: Metadata = {
@@ -21,28 +22,7 @@ export const metadata: Metadata = {
 export default async function ProgramsPage() {
   const student = await getCurrentStudent();
   const [courses, enrolledCourseIds] = await Promise.all([
-    db.course
-      .findMany({
-        where: { status: 'PUBLISHED' },
-        orderBy: { sortOrder: 'asc' },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          shortDescription: true,
-          description: true,
-          category: true,
-          level: true,
-          duration: true,
-          priceMinor: true,
-          currency: true,
-          benefits: true,
-          cta: true,
-          sortOrder: true,
-          thumbnailUrl: true,
-        },
-      })
-      .catch(() => []),
+    getPublishedCourseCards().catch(() => null),
     student
       ? db.enrollment
           .findMany({
@@ -61,7 +41,6 @@ export default async function ProgramsPage() {
     <ProgramsPageContent
       publishedCourses={courses}
       enrolledCourseIds={enrolledCourseIds}
-      isStudentSignedIn={Boolean(student)}
     />
   );
 }
