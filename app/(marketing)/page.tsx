@@ -1,70 +1,58 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { HeroSection } from '@/components/sections/home/HeroSection';
-import { AnalyticsStackSection } from '@/components/sections/home/AnalyticsStackSection';
 import { AcademySection } from '@/components/sections/home/AcademySection';
-import { StudentProjectsSection } from '@/components/sections/home/StudentProjectsSection';
-import { WhySymaSection } from '@/components/sections/home/WhySymaSection';
 import { StudentFaqSection } from '@/components/sections/home/StudentFaqSection';
-import { TrustSection } from '@/components/sections/home/TrustSection';
-import { ProblemsSection } from '@/components/sections/home/ProblemsSection';
-import { SolutionsSection } from '@/components/sections/home/SolutionsSection';
-import { ProcessSection } from '@/components/sections/home/ProcessSection';
-import { CaseStudiesSection } from '@/components/sections/home/CaseStudiesSection';
-import { InsightsSection } from '@/components/sections/home/InsightsSection';
-import { CtaSection } from '@/components/sections/home/CtaSection';
+import { Container } from '@/components/ui/Container';
+
+// Course prices and durations come from the current published catalogue.
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: {
-    absolute: 'Syma Tech Solutions | Practical Data Analytics & Health Intelligence',
-  },
-  description:
-    'Master in-demand Data Analytics skills in Excel, SQL, Power BI, and Python. Build real-world portfolio dashboards, learn with active mentors, and launch your career.',
-  alternates: {
-    canonical: '/',
+  title: { absolute: 'Syma Tech | Practical Data Learning in Nigeria' },
+  description: 'Explore Syma Tech data programmes, compare course fees and duration, and learn through practical lessons and assessments.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: 'Syma Tech | Practical Data Learning',
+    description: 'Explore practical data programmes and discover your next learning step.',
+    url: '/',
   },
 };
 
+const steps = [
+  ['Choose a programme', 'Compare the course information and learning outcomes.'],
+  ['Create your account', 'Register and follow the email instructions.'],
+  ['Complete enrolment', 'Review the enrolment steps for your chosen course.'],
+  ['Start learning', 'Open your dashboard to find lessons and assessments.'],
+];
+
 export default function HomePage() {
   return (
-    <div className="flex flex-col min-h-screen bg-white">
-      {/* 1. Dynamic Hero with Interactive Analytics Simulator */}
+    <div>
       <HeroSection />
-
-      {/* 2. The Modern Data Analytics Stack: Excel, SQL, Power BI, Python */}
-      <AnalyticsStackSection />
-
-      {/* 3. Practical Analytics Academy: Official Tracks & NGN Tuition */}
       <AcademySection />
-
-      {/* 4. Real-world Portfolio Projects: What Students Build */}
-      <StudentProjectsSection />
-
-      {/* 5. The Syma Tech Advantage: Why Our Method Beats Boring Tutorials */}
-      <WhySymaSection />
-
-      {/* 6. Institutional Credibility & Domains */}
-      <TrustSection />
-
-      {/* 7. Problems Solved & Bottlenecks Addressed */}
-      <ProblemsSection />
-
-      {/* 8. Enterprise Solutions & Professional Services */}
-      <SolutionsSection />
-
-      {/* 9. 4-Stage Methodology */}
-      <ProcessSection />
-
-      {/* 10. Selected Work & Case Studies */}
-      <CaseStudiesSection />
-
-      {/* 11. Student FAQs & Guidance */}
+      <section id="how-it-works" className="section-space scroll-mt-24 bg-white">
+        <Container>
+          <p className="section-kicker">Getting started</p>
+          <h2 className="section-title">How learning works</h2>
+          <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map(([title, description], index) => (
+              <li key={title} className="surface-card p-5">
+                <span className="icon-tile font-bold">{index + 1}</span>
+                <h3 className="mt-4 text-lg font-bold text-slate-950">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </section>
       <StudentFaqSection />
-
-      {/* 12. Technical Insights & Data Articles */}
-      <InsightsSection />
-
-      {/* 13. Final Conversion Banner */}
-      <CtaSection />
+      <section className="section-space hero-surface">
+        <Container className="flex flex-wrap items-center justify-between gap-5">
+          <div><h2 className="text-2xl font-bold text-white">Ready to explore?</h2><p className="mt-2 text-slate-200">Find a programme or talk to our team about business solutions.</p></div>
+          <div className="flex flex-wrap gap-3"><Link className="primary-action" href="/programs">Explore programmes</Link><Link className="secondary-action" href="/solutions">Business solutions</Link></div>
+        </Container>
+      </section>
     </div>
   );
 }

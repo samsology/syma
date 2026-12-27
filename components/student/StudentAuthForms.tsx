@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import Link from 'next/link';
-import { Mail, CheckCircle2 } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import {
   loginStudentAction,
   registerStudentAction,
@@ -16,7 +16,7 @@ const initialState: StudentActionState = {};
 
 function FieldError({ errors }: { errors?: string[] }) {
   if (!errors?.length) return null;
-  return <p className="mt-1 text-sm font-semibold text-error">{errors[0]}</p>;
+  return <p role="alert" className="mt-1 text-sm font-semibold text-error">{errors[0]}</p>;
 }
 
 export function StudentLoginForm({
@@ -195,17 +195,20 @@ export function StudentRegisterForm({ courseId }: { courseId?: string }) {
         />
         <FieldError errors={state.fieldErrors?.email} />
       </label>
-      <label className="block text-sm font-semibold text-slate-700">
-        Phone
-        <input
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          defaultValue={state.values?.phone}
-          className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-        <FieldError errors={state.fieldErrors?.phone} />
-      </label>
+      <details open={Boolean(state.fieldErrors?.phone)} className="rounded-lg border border-slate-200 p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Optional phone number</summary>
+        <label className="mt-3 block text-sm font-semibold text-slate-700">
+          Phone
+          <input
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            defaultValue={state.values?.phone}
+            className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          <FieldError errors={state.fieldErrors?.phone} />
+        </label>
+      </details>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="reg-password" className="block text-sm font-semibold text-slate-700">
@@ -219,6 +222,7 @@ export function StudentRegisterForm({ courseId }: { courseId?: string }) {
             placeholder="Min. 12 characters"
             className="mt-2"
           />
+          <p className="mt-1 text-xs text-slate-600">Use at least 12 characters.</p>
           <FieldError errors={state.fieldErrors?.password} />
         </div>
         <div>

@@ -31,7 +31,7 @@ type EnrollmentInput = z.infer<typeof enrollmentSchema>;
 export const programs = [
   ...OFFICIAL_COURSES.map((c) => ({
     id: c.slug,
-    label: `${c.number}. ${c.title} — ${c.duration} (${c.price})`,
+    label: c.title,
   })),
   { id: 'Corporate-Analytics-Training', label: 'Institutional & Team Training (Custom Scoping)' },
 ];
@@ -362,7 +362,7 @@ export default function EnrollmentForm({ defaultProgram = '' }: { defaultProgram
 
           <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-400 font-medium text-center">
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Instant confirmation. Student LMS continuation link delivered by email.</span>
+            <span>Submit this application to contact admissions. For course checkout, use your student account.</span>
           </div>
         </form>
       </div>

@@ -14,27 +14,27 @@ const faqs: FaqItem[] = [
   {
     question: 'Do I need any previous coding, computer science, or advanced math background?',
     answer:
-      'None at all! Our foundational tracks (Introduction to Data Literacy & Data Analytics) are designed specifically for complete beginners. If you know how to turn on a laptop and browse the web, we take you step-by-step into data mastery.',
+      'Entry requirements vary by programme. Check the programme level and learning outcomes before enrolling, or contact our team for guidance.',
   },
   {
     question: 'What software or laptop specifications do I need to get started?',
     answer:
-      'Any standard laptop (Windows or macOS) with at least 4GB to 8GB of RAM. In the very first module, our instructors provide step-by-step guides to install and configure Excel, Power BI Desktop, PostgreSQL, and Python entirely for free.',
+      'A laptop and internet access are useful for practical work. Software requirements vary by programme. Contact our team if you need help choosing a setup.',
   },
   {
     question: 'How do payments work? Can I pay in Nigerian Naira (NGN)?',
     answer:
-      'Yes! All tuition fees are quoted transparently in Nigerian Naira (NGN). We process payments securely through Paystack via Debit Card, Bank Transfer, or USSD. Once verified, your course access is activated instantly.',
+      'Review the fee and currency on your programme and checkout pages. Paid enrolments use Paystack. If access does not appear after confirmation, contact support with your order number.',
   },
   {
     question: 'How much time do I need to commit each week?',
     answer:
-      'Around 4 to 6 hours per week. Because our LMS is self-paced with weekly deadlines, you can watch video lessons, read annotated slides, take quizzes, and submit assignments whenever fits your personal or work schedule.',
+      'Programme duration and learning activities vary. Check the programme details and curriculum to plan your time.',
   },
   {
     question: 'Will I receive a verified certificate upon completion?',
     answer:
-      'Yes! After completing all weekly lessons, passing module quizzes, and submitting your capstone assignments, you will receive an official, verifiable Syma Tech Certificate of Completion to proudly showcase on LinkedIn.',
+      'Certificate availability and requirements may vary. Contact our team for the details of your chosen programme.',
   },
 ];
 
@@ -67,6 +67,9 @@ export function StudentFaqSection() {
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-200 shadow-xs hover:border-brand-cerulean/40"
               >
                 <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={'student-faq-' + idx}
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
                   className="flex w-full items-center justify-between p-5 sm:p-6 text-left font-heading text-base sm:text-lg font-bold text-slate-900 transition-colors hover:text-brand-cerulean"
                 >
@@ -78,7 +81,7 @@ export function StudentFaqSection() {
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-6 sm:px-6 text-sm text-slate-600 font-sans leading-relaxed border-t border-slate-100 pt-4">
+                  <div id={'student-faq-' + idx} className="px-5 pb-6 sm:px-6 text-sm text-slate-600 font-sans leading-relaxed border-t border-slate-100 pt-4">
                     {faq.answer}
                   </div>
                 )}

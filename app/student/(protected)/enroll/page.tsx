@@ -5,6 +5,7 @@ import { requireStudent } from '@/lib/auth/student-authorization';
 import { db } from '@/lib/db';
 import { formatMoney } from '@/lib/payments/rules';
 import { PaystackEnrollCheckout } from '@/components/checkout/PaystackEnrollCheckout';
+import { EnrolmentSteps } from '@/components/checkout/EnrolmentSteps';
 
 type StudentEnrollPageProps = {
   searchParams: Promise<{ courseId?: string; error?: string }>;
@@ -142,17 +143,18 @@ export default async function StudentEnrollPage({ searchParams }: StudentEnrollP
               {!isFree && (
                 <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100/80 px-2.5 py-1 text-xs font-bold text-emerald-900">
                   <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                  <span>Paystack Verified</span>
+                  <span>Paystack checkout</span>
                 </div>
               )}
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
               {isFree
-                ? 'This course is sponsored. Activate your enrollment now to access all modules, learning slides, and knowledge assessments.'
-                : 'Click below to securely proceed to Paystack checkout. You can pay with your Nigerian Debit Card, Bank Transfer, or USSD. Access is unlocked immediately upon payment confirmation.'}
+                ? 'Confirm your free enrolment to access this course.'
+                : 'Continue to Paystack to pay the amount shown. After confirmation, return to your course in the student portal. If access is delayed, check your order status before paying again.'}
             </p>
 
+            <EnrolmentSteps isFree={isFree} />
             <PaystackEnrollCheckout
               courseId={course.id}
               isFree={isFree}

@@ -224,20 +224,28 @@ export default async function StudentDashboardPage() {
     totalCourseLessons > 0 ? Math.round((totalCompletedLessons / totalCourseLessons) * 100) : 0;
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="flex flex-col gap-6 pb-12">
+      {enrollments.length === 0 && (
+        <section className="surface-card p-6">
+          <p className="section-kicker">Getting started</p>
+          <h2 className="text-xl font-bold text-slate-950">Find your first programme</h2>
+          <p className="mt-2 text-sm text-slate-600">Your account is ready. Compare programmes, review the details and complete enrolment to begin learning.</p>
+          <Link href="/programs" className="text-link mt-4">Explore programmes <ArrowRight size={17} /></Link>
+        </section>
+      )}
       {/* 1. Header & Quick KPI Stat Strip */}
-      <section className="space-y-4">
+      <section className="space-y-4" style={{ order: -3 }}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-cerulean/10 px-3 py-1 text-xs font-bold text-brand-navy">
               <Sparkles className="h-3.5 w-3.5 text-brand-cerulean" />
-              Student Learning Command Center
+              Student Dashboard
             </span>
             <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-950 font-heading">
               Welcome back, {student.firstName} 👋
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Pick up where you left off in your healthcare &amp; data intelligence curriculum.
+              Continue your courses and track your progress.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -251,6 +259,8 @@ export default async function StudentDashboardPage() {
           </div>
         </div>
 
+      </section>
+      <section aria-label="Learning overview" style={{ order: -1 }}>
         {/* High-level metrics strip */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
@@ -306,7 +316,7 @@ export default async function StudentDashboardPage() {
 
       {/* 2. Solvely-Inspired "Continue Learning" Primary Hero Banner */}
       {activeEnrollment && (
-        <section className="relative overflow-hidden rounded-3xl border border-brand-cerulean/20 bg-gradient-to-br from-brand-navy via-[#072444] to-[#04162a] p-6 sm:p-8 text-white shadow-lg">
+        <section style={{ order: -2 }} className="relative overflow-hidden rounded-3xl border border-brand-cerulean/20 bg-gradient-to-br from-brand-navy via-[#072444] to-[#04162a] p-6 sm:p-8 text-white shadow-lg">
           <div
             className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-cerulean/20 blur-3xl"
             aria-hidden="true"
@@ -334,7 +344,7 @@ export default async function StudentDashboardPage() {
 
               <p className="text-sm text-slate-300 line-clamp-2">
                 {activeLessonDetails
-                  ? `Topic in ${activeLessonDetails.module.title}. Continue your sequential coursework and access interactive slides, video walkthroughs, and practice datasets.`
+                  ? `Next lesson in ${activeLessonDetails.module.title}.`
                   : activeEnrollment.course.shortDescription}
               </p>
 
@@ -347,7 +357,7 @@ export default async function StudentDashboardPage() {
                     {activeEnrollment.progress.totalLessons} lessons
                   </span>
                 </div>
-                <div className="mt-2 h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div role="progressbar" aria-label="Course progress" aria-valuenow={activeEnrollment.progress.percentage} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-brand-cerulean transition-all duration-500"
                     style={{ width: `${activeEnrollment.progress.percentage}%` }}
@@ -365,7 +375,7 @@ export default async function StudentDashboardPage() {
                 }
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-yellow px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-md hover:bg-brand-yellow/90 hover:shadow-yellow-glow transition"
               >
-                {activeEnrollment.progress.isComplete ? 'Review Course' : 'Resume Lesson'}
+                {activeEnrollment.progress.isComplete ? 'Review Course' : 'Continue Learning'}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -414,7 +424,7 @@ export default async function StudentDashboardPage() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-extrabold text-slate-950 font-heading">My Courses</h2>
-            <p className="text-xs text-slate-500">Your registered health analytics programs</p>
+            <p className="text-sm text-slate-500">Your enrolled programs</p>
           </div>
           <Link
             href="/programs"
@@ -465,7 +475,7 @@ export default async function StudentDashboardPage() {
                           Lessons
                         </span>
                       </div>
-                      <div className="mt-2 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div role="progressbar" aria-label={`${enrollment.course.title} progress`} aria-valuenow={enrollment.progress.percentage} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                         <div
                           className="h-full rounded-full bg-primary transition-all duration-300"
                           style={{ width: `${enrollment.progress.percentage}%` }}
@@ -476,7 +486,7 @@ export default async function StudentDashboardPage() {
                     <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
                       <Link
                         href={continueHref}
-                        className="bg-primary hover:bg-secondary flex-1 inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white transition shadow-xs"
+                        className="bg-brand-navy hover:bg-[#04548e] flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-white transition shadow-xs"
                       >
                         {enrollment.progress.isComplete ? 'Review Course' : 'Continue'}
                         <ArrowRight className="h-3.5 w-3.5" />

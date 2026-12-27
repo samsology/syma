@@ -12,19 +12,16 @@ import {
   Clock,
   Sparkles,
   Award,
-  ShieldCheck,
   Layers,
   FileText,
   Users,
 } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
 import { Eyebrow } from '@/components/ui/Eyebrow';
+import { EnrolmentSteps } from '@/components/checkout/EnrolmentSteps';
 import { db } from '@/lib/db';
 import {
-  OFFICIAL_COURSES,
-  GLOBAL_COURSE_INCLUSIONS,
   getCourseBySlug,
   formatCoursePrice,
 } from '@/lib/courses/catalog';
@@ -41,22 +38,9 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  return OFFICIAL_COURSES.map((course) => ({
-    slug: course.slug,
-  }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const official = getCourseBySlug(slug);
-
-  if (!official) {
-    return {
-      title: 'Course Not Found',
-      description: 'The requested Syma Tech Solutions course could not be found.',
-    };
-  }
 
   const course = await db.course
     .findFirst({
@@ -93,10 +77,6 @@ export default async function CourseDetailPage({ params }: Props) {
   const { slug } = await params;
   const official = getCourseBySlug(slug);
 
-  if (!official) {
-    notFound();
-  }
-
   const course = await db.course
     .findFirst({
       where: { slug, status: 'PUBLISHED' },
@@ -118,17 +98,17 @@ export default async function CourseDetailPage({ params }: Props) {
     })
     .catch(() => null);
 
+  if (!course) notFound();
+
   const title = course?.title || official?.title || '';
   const description = course?.description || official?.description || '';
   const shortDescription = course?.shortDescription || official?.shortDescription || '';
-  const duration = course?.duration || official.duration;
-  const priceMinor = course?.priceMinor ?? official.priceMinor;
-  const priceCurrency = course?.currency ?? official.currency;
+  const duration = course.duration;
+  const priceMinor = course.priceMinor;
+  const priceCurrency = course.currency;
   const priceFormatted = formatCoursePrice(priceMinor, priceCurrency, { showDecimals: false });
-  const benefits =
-    course?.benefits && course.benefits.length > 0 ? course.benefits : (official?.benefits ?? []);
-  const cta = course?.cta || official?.cta || 'Apply for Cohort';
-  const support = official?.support ?? '1-on-1 mentor code reviews & live labs';
+  const benefits = course.benefits;
+  const support = official?.support ?? 'See programme details for learning support';
   const category = course?.category || official?.category || 'Professional Education';
   const level = course?.level || official?.level || 'Beginner';
   const courseNumber = official?.number ?? '01';
@@ -214,7 +194,7 @@ export default async function CourseDetailPage({ params }: Props) {
                 </div>
                 <div className="flex items-center gap-2">
                   <Award className="text-brand-cerulean h-4 w-4" />
-                  <span className="font-semibold text-white">Certificate of Completion</span>
+                  <span className="font-semibold text-white">Ask about certification</span>
                 </div>
               </div>
             </div>
@@ -235,7 +215,7 @@ export default async function CourseDetailPage({ params }: Props) {
                     )}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    Transparent, one-time enrollment fee covering all curriculum modules and mentor reviews.
+                    Review this fee before proceeding to enrolment.
                   </p>
                 </div>
 
@@ -250,18 +230,11 @@ export default async function CourseDetailPage({ params }: Props) {
                 </div>
 
                 <div className="space-y-3 pt-2">
-                  <Link href={`/enroll?program=${slug}`} className="block w-full">
-                    <Button
-                      variant="cerulean"
-                      size="lg"
-                      className="w-full font-bold shadow-xl shadow-brand-cerulean/25"
-                      rightIcon={<ArrowRight className="h-4 w-4" />}
-                    >
-                      {cta}
-                    </Button>
+                  <Link href={`/student/login?courseId=${encodeURIComponent(course.id)}`} className="primary-action w-full">
+                    Continue to enrolment <ArrowRight size={18} />
                   </Link>
                   <p className="text-center text-[11px] text-slate-400">
-                    Cohort spots are limited. Instant LMS access upon enrollment confirmation.
+                    Sign in to access your enrolled courses.
                   </p>
                   <p className="text-center text-xs text-slate-500 pt-1">
                     Already enrolled?{' '}
@@ -406,32 +379,24 @@ export default async function CourseDetailPage({ params }: Props) {
               </div>
             </div>
 
-            {/* Aside: Universal Guarantee */}
+            {/* Aside: Programme support */}
             <aside className="space-y-6">
+              <EnrolmentSteps isFree={course.isFree || course.priceMinor <= 0} />
               <Card className="space-y-5 rounded-3xl border-slate-200/90 bg-slate-50/70 p-7">
                 <div>
                   <span className="text-brand-cerulean text-xs font-bold tracking-wider uppercase">
-                    Universal Guarantee
+                    Support
                   </span>
                   <h3 className="mt-1 text-lg font-bold font-heading text-slate-900">
-                    Included in this Course
+                    Questions about this programme?
                   </h3>
                 </div>
 
-                <ul className="space-y-3">
-                  {GLOBAL_COURSE_INCLUSIONS.map((item, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-xs text-slate-700">
-                      <ShieldCheck className="text-brand-cerulean mt-0.5 h-4 w-4 shrink-0" />
-                      <span className="font-semibold leading-relaxed">{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <Link href="/contact" className="text-link">Contact our team <ArrowRight size={16} /></Link>
 
                 <div className="border-t border-slate-200 pt-5">
-                  <Link href={`/enroll?program=${slug}`} className="block w-full">
-                    <Button variant="cerulean" className="w-full text-xs font-bold">
-                      {cta}
-                    </Button>
+                  <Link href={`/student/login?courseId=${encodeURIComponent(course.id)}`} className="primary-action w-full">
+                    Continue to enrolment <ArrowRight size={16} />
                   </Link>
                 </div>
               </Card>
