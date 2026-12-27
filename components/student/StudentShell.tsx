@@ -1,119 +1,51 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import {
-  BookOpen,
-  LayoutDashboard,
-  LogOut,
-  Receipt,
-  Shield,
-  User,
-  ExternalLink,
-} from 'lucide-react';
+import { BookOpen, LayoutDashboard, LogOut, Receipt, Shield, User } from 'lucide-react';
+import { MobileDisclosure } from '@/components/ui/MobileDisclosure';
 import { logoutStudentAction } from '@/app/student/actions';
 import type { StudentSessionUser } from '@/lib/auth/student-session';
 
 const links = [
   { href: '/student', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/programs', label: 'Programs', icon: BookOpen },
+  { href: '/programs', label: 'Programmes', icon: BookOpen },
   { href: '/student/orders', label: 'Orders', icon: Receipt },
   { href: '/student/profile', label: 'Profile', icon: User },
-  { href: '/student/profile/security', label: 'Security', icon: Shield },
+  { href: '/student/profile/security', label: 'Account settings', icon: Shield },
 ];
 
-export function StudentShell({
-  student,
-  children,
-}: {
-  student: StudentSessionUser;
-  children: React.ReactNode;
-}) {
-  const initials = `${student.firstName?.[0] || 'S'}${student.lastName?.[0] || 'T'}`.toUpperCase();
-
+export function StudentShell({ student, children }: { student: StudentSessionUser; children: React.ReactNode }) {
+  const navigation = (
+    <>
+      {links.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-sky-50 hover:text-brand-navy">
+          <Icon size={17} aria-hidden="true" /> {label}
+        </Link>
+      ))}
+      <form action={logoutStudentAction}>
+        <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          <LogOut size={17} aria-hidden="true" /> Sign out
+        </button>
+      </form>
+    </>
+  );
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 font-sans">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          {/* Logo & Portal Identity */}
-          <div className="flex items-center justify-between">
-            <Link
-              href="/student"
-              className="flex items-center gap-3 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean"
-            >
-              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-                <Image
-                  src="/logo/logo.png"
-                  alt="Syma Tech"
-                  width={36}
-                  height={36}
-                  priority
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div>
-                <span className="block text-sm font-extrabold tracking-tight text-slate-950 font-heading">
-                  SYMA TECH
-                </span>
-                <span className="block text-[10px] font-black uppercase tracking-wider text-brand-cerulean">
-                  Student Learning Portal
-                </span>
-              </div>
-            </Link>
-
-            {/* Mobile initials chip */}
-            <div className="flex items-center gap-2 lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-navy text-xs font-black text-white shadow-xs">
-                {initials}
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation Items */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 lg:border-t-0 lg:pt-0">
-            <nav className="flex flex-wrap items-center gap-1" aria-label="Student navigation">
-              {links.map((link) => (
-                <Link
-                  key={link.href + link.label}
-                  href={link.href}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cerulean"
-                >
-                  <link.icon className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-
-            {/* User Profile & Logout */}
-            <div className="flex items-center gap-3 pl-2">
-              <div className="hidden lg:flex items-center gap-2.5 border-l border-slate-200 pl-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-navy text-xs font-black text-white shadow-xs">
-                  {initials}
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-bold text-slate-900 leading-tight">
-                    {student.firstName} {student.lastName}
-                  </p>
-                  <p className="text-[10px] text-slate-500 leading-tight truncate max-w-[140px]">
-                    {student.email}
-                  </p>
-                </div>
-              </div>
-
-              <form action={logoutStudentAction}>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-red-50 hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error"
-                  title="Sign out of student account"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Logout</span>
-                </button>
-              </form>
-            </div>
-          </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link href="/student" className="flex items-center gap-3">
+            <Image src="/logo/logo.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-contain" />
+            <span><span className="block text-sm font-extrabold text-slate-950">Syma Tech</span><span className="block text-xs font-semibold text-brand-navy">Student portal</span></span>
+          </Link>
+          <nav aria-label="Student navigation" className="hidden items-center gap-1 lg:flex">{navigation}</nav>
+          <MobileDisclosure label="Student navigation menu">
+            <nav aria-label="Mobile student navigation" className="surface-card absolute right-0 top-full mt-2 flex w-56 flex-col p-2">{navigation}</nav>
+          </MobileDisclosure>
         </div>
       </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <p className="mb-4 text-sm text-slate-600">Signed in as <span className="font-semibold text-slate-900">{student.firstName} {student.lastName}</span></p>
+        {children}
+      </div>
     </div>
   );
 }
