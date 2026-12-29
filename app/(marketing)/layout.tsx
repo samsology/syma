@@ -2,6 +2,8 @@ import * as React from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { MarketingMotion } from '@/components/layout/MarketingMotion';
+import { MarketingAnalytics } from '@/components/layout/MarketingAnalytics';
+import { PublicDiscoveryEvents } from '@/components/layout/PublicDiscoveryEvents';
 
 /**
  * MarketingLayout
@@ -16,6 +18,8 @@ export default function MarketingLayout({
   return (
     <MarketingMotion>
       <div className="flex min-h-screen flex-col bg-white selection:bg-brand-cerulean/20 selection:text-brand-navy">
+        <MarketingAnalytics />
+        <PublicDiscoveryEvents />
         <Navbar />
         <main className="flex-grow">{children}</main>
         <Footer />

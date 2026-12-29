@@ -26,6 +26,8 @@ import {
   formatCoursePrice,
 } from '@/lib/courses/catalog';
 import FaqSection from '@/components/sections/FaqSection';
+import { publicMetadata, SITE_ORIGIN } from '@/lib/seo';
+import { getPublishedCourseCards } from '@/lib/courses/public-catalog';
 
 const iconMap = {
   BookOpen,
@@ -58,19 +60,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description =
     course?.shortDescription || official?.shortDescription || 'Syma Tech Solutions Course';
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `/programs/${slug}`,
-    },
-    openGraph: {
-      title: `${title} | Syma Tech Solutions`,
-      description,
-      type: 'website',
-      url: `/programs/${slug}`,
-    },
-  };
+  const topic = (course?.category || official?.category || '').toLowerCase().replace(/\s+/g, '-');
+  return publicMetadata(`/programs/${slug}`, title, description, `/og?topic=${encodeURIComponent(topic)}`);
 }
 
 export default async function CourseDetailPage({ params }: Props) {
@@ -108,7 +99,7 @@ export default async function CourseDetailPage({ params }: Props) {
   const priceCurrency = course.currency;
   const priceFormatted = formatCoursePrice(priceMinor, priceCurrency, { showDecimals: false });
   const benefits = course.benefits;
-  const support = official?.support ?? 'See programme details for learning support';
+  const support = 'Online learning';
   const category = course?.category || official?.category || 'Professional Education';
   const level = course?.level || official?.level || 'Beginner';
   const courseNumber = official?.number ?? '01';
@@ -123,16 +114,20 @@ export default async function CourseDetailPage({ params }: Props) {
     provider: {
       '@type': 'Organization',
       name: 'Syma Tech Solutions',
-      sameAs: 'https://syma-nine.vercel.app',
+      url: SITE_ORIGIN,
     },
-    timeRequired: duration,
     offers: {
       '@type': 'Offer',
       price: (priceMinor / 100).toFixed(2),
       priceCurrency,
-      availability: 'https://schema.org/InStock',
     },
   };
+  const related = (await getPublishedCourseCards().catch(() => [])).filter((item) => item.id !== course.id);
+  const breadcrumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN },
+    { '@type': 'ListItem', position: 2, name: 'Programmes', item: `${SITE_ORIGIN}/programs` },
+    { '@type': 'ListItem', position: 3, name: title, item: `${SITE_ORIGIN}/programs/${slug}` },
+  ] };
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900">
@@ -140,6 +135,7 @@ export default async function CourseDetailPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }} />
 
       {/* 1. Dark Immersive Course Header */}
       <section className="relative overflow-hidden bg-[#031428] text-white pt-20 pb-20 lg:pt-28 lg:pb-28 border-b border-white/10">
@@ -150,14 +146,16 @@ export default async function CourseDetailPage({ params }: Props) {
 
         <Container className="space-y-8">
           {/* Back Navigation */}
-          <div>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <Link href="/" className="hover:text-white">Home</Link><span aria-hidden="true">/</span>
             <Link
               href="/programs"
               className="inline-flex items-center gap-2 text-xs font-bold tracking-wider text-slate-400 hover:text-white uppercase transition-colors"
             >
               <ArrowLeft className="h-4 w-4" /> Back to All Programs
             </Link>
-          </div>
+            <span aria-hidden="true">/</span><span aria-current="page">{title}</span>
+          </nav>
 
           <div className="grid items-start gap-12 lg:grid-cols-[1fr_400px]">
             {/* Left Header Column */}
@@ -405,8 +403,21 @@ export default async function CourseDetailPage({ params }: Props) {
         </Container>
       </section>
 
+      <section className="section-space bg-slate-50"><Container>
+        <h2 className="section-title">About this programme</h2>
+        <dl className="mt-5 max-w-3xl space-y-4">
+          <div><dt className="font-bold">Who is it for?</dt><dd className="text-slate-600">Learners at the {level} level interested in {category}. Review the curriculum to decide whether it fits your goals.</dd></div>
+          <div><dt className="font-bold">How long does it take?</dt><dd className="text-slate-600">The published duration is {duration}.</dd></div>
+          <div><dt className="font-bold">What does it cost?</dt><dd className="text-slate-600">The current fee is {course.isFree ? 'free' : priceFormatted}.</dd></div>
+          <div><dt className="font-bold">How do I enrol?</dt><dd className="text-slate-600">Choose Continue to enrolment, then sign in or create an account and follow the steps shown.</dd></div>
+        </dl>
+      </Container></section>
       {/* 3. FAQ Section */}
       <FaqSection />
+      {related.length > 0 && <section className="section-space bg-slate-50"><Container>
+        <h2 className="section-title">Related programmes</h2>
+        <ul className="mt-5 space-y-3">{related.map((item) => <li key={item.id}><Link href={`/programs/${item.slug}`} className="text-link">{item.title} →</Link></li>)}</ul>
+      </Container></section>}
     </div>
   );
 }

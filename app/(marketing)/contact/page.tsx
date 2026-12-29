@@ -1,3 +1,4 @@
+import { publicMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import { Mail, Phone, MapPin, Clock, ShieldCheck } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
@@ -5,20 +6,7 @@ import { Eyebrow } from '@/components/ui/Eyebrow';
 import ContactForm from '@/components/forms/ContactForm';
 import ContactFaq from '@/components/sections/ContactFaq';
 
-export const metadata: Metadata = {
-  title: 'Contact Us',
-  description:
-    'Start a conversation with Syma Tech Solutions. Inquire about health analytics audits, clinical research design, Power BI dashboards, or corporate training.',
-  alternates: {
-    canonical: '/contact',
-  },
-  openGraph: {
-    title: 'Contact Syma Tech Solutions | Health Intelligence Systems',
-    description:
-      'Reach out regarding clinical analytics audits, biostatistical consulting, or academy programs.',
-    url: '/contact',
-  },
-};
+export const metadata: Metadata = publicMetadata('/contact', 'Contact Syma Tech', 'Contact Syma Tech about programmes, analytics services and student support.');
 
 export default function ContactPage() {
   return (
@@ -96,10 +84,10 @@ export default function ContactPage() {
                       Official Inbound Email
                     </strong>
                     <a
-                      href="mailto:symatechsolutions@gmail.com"
+                      href="mailto:hello@symatechs.com"
                       className="hover:text-brand-cerulean font-semibold text-slate-700 transition-colors"
                     >
-                      symatechsolutions@gmail.com
+                      hello@symatechs.com
                     </a>
                   </div>
                 </div>

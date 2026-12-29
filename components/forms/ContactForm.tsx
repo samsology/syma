@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { submitContactAction } from '@/app/actions/db-actions';
 import { contactSchema } from '@/lib/validation';
 import { springCard } from '@/lib/motion';
+import { trackPublicEvent } from '@/lib/analytics/public-events';
 
 type ContactInput = z.infer<typeof contactSchema>;
 
@@ -55,6 +56,7 @@ export default function ContactForm() {
       }
       setEmailSent(Boolean(res.data.emailSent));
       setIsSubmitted(true);
+      trackPublicEvent('generate_lead');
       reset();
     } catch (err) {
       const error = err as Error;

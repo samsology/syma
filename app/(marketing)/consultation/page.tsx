@@ -1,3 +1,4 @@
+import { publicMetadata } from '@/lib/seo';
 import { Suspense } from 'react';
 import { Metadata } from 'next';
 import {
@@ -14,20 +15,7 @@ import { Container } from '@/components/ui/Container';
 import { Eyebrow } from '@/components/ui/Eyebrow';
 import ConsultationForm from '@/components/forms/ConsultationForm';
 
-export const metadata: Metadata = {
-  title: 'Schedule a Consultation',
-  description:
-    'Book a 45-minute technical scoping call with our biostatistical and health data systems team to audit your data infrastructure, resolve reporting bottlenecks, or scope custom clinical tools.',
-  alternates: {
-    canonical: '/consultation',
-  },
-  openGraph: {
-    title: 'Technical Consultation & Scoping | Syma Tech Solutions',
-    description:
-      'Book a 45-minute technical scoping session to audit your data infrastructure and scope custom analytics.',
-    url: '/consultation',
-  },
-};
+export const metadata: Metadata = publicMetadata('/consultation', 'Book a Consultation', 'Request a consultation about analytics, research and data education with Syma Tech.');
 
 export default function ConsultationPage() {
   return (
@@ -135,15 +123,15 @@ export default function ConsultationPage() {
                 <div className="flex items-center gap-2">
                   <Mail className="w-3.5 h-3.5 text-brand-cerulean shrink-0" />
                   <a
-                    href="mailto:symatechsolutions@gmail.com"
+                    href="mailto:hello@symatechs.com"
                     className="hover:text-brand-cerulean font-medium transition-colors"
                   >
-                    symatechsolutions@gmail.com
+                    hello@symatechs.com
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
                   <Phone className="w-3.5 h-3.5 text-brand-cerulean shrink-0" />
-                  <span className="font-medium">+234 810 528 5057</span>
+                  <a href="tel:+2347026954912" className="font-medium hover:text-brand-cerulean">+234 702 695 4912</a>
                 </div>
               </div>
             </div>

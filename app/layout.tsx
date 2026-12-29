@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { SITE_ORIGIN } from '@/lib/seo';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -10,7 +11,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://symatechs.com';
+const siteUrl = SITE_ORIGIN;
 
 export const metadata: Metadata = {
   title: {
@@ -21,9 +22,6 @@ export const metadata: Metadata = {
     'Syma Tech Solutions delivers healthcare analytics, research analytics, business intelligence, dashboard development, and data analytics training in Nigeria.',
   keywords: ['Healthcare Analytics Nigeria', 'Health Data Analytics', 'Healthcare Business Intelligence', 'Research Analytics', 'Power BI Healthcare', 'Healthcare Dashboards', 'Business Intelligence Nigeria', 'Research Consulting', 'Healthcare Technology', 'Bioinformatics', 'Data Analytics Training Nigeria'],
   metadataBase: new URL(siteUrl),
-  alternates: {
-    canonical: '/',
-  },
   icons: {
     icon: '/logo/logo.png',
     shortcut: '/logo/logo.png',
@@ -89,31 +87,10 @@ export default function RootLayout({
 
   return (
     <html lang="en" className="h-full scroll-smooth antialiased" suppressHydrationWarning>
-      <head>
-        <Script id="meta-pixel" strategy="beforeInteractive">
-          {`
-            !function(f,b,e,v,n,t,s){
-              if(f.fbq)return;
-              n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-              if(!f._fbq)f._fbq=n;
-              n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
-              t=b.createElement(e);t.async=!0;t.src=v;
-              s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)
-            }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init','1158081110189782');
-            fbq('track','PageView');
-          `}
-        </Script>
-      </head>
       <body
         className={`${plusJakartaSans.variable} flex min-h-full flex-col bg-white font-sans text-slate-900 antialiased selection:bg-secondary/20 selection:text-primary`}
         suppressHydrationWarning
       >
-        <noscript>
-          {/* Meta's image fallback requires a plain image element. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img height="1" width="1" style={{ display: 'none' }} alt="" src="https://www.facebook.com/tr?id=1158081110189782&ev=PageView&noscript=1" />
-        </noscript>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
         {process.env.NEXT_PUBLIC_GA_ID && (

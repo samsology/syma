@@ -9,6 +9,7 @@ import { ChevronDown, Menu } from 'lucide-react';
 const primaryLinks = [
   { href: '/', label: 'Home' },
   { href: '/programs', label: 'Programmes' },
+  { href: '/blog', label: 'Learning guides' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ];
@@ -16,6 +17,8 @@ const moreLinks = [
   { href: '/solutions', label: 'Solutions' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/insights', label: 'Insights' },
+  { href: '/nigeria', label: 'Learning in Nigeria' },
+  { href: '/faq', label: 'FAQs' },
 ];
 
 export default function Navbar() {
