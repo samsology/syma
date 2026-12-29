@@ -1,21 +1,9 @@
+import { publicMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import { InsightsHero } from '@/components/sections/insights/InsightsHero';
 import { InsightsContent } from '@/components/sections/insights/InsightsContent';
 
-export const metadata: Metadata = {
-  title: 'Insights & Technical Library',
-  description:
-    'In-depth technical guides, epidemiological biostatistics tutorials, SQL query optimizations, and healthcare analytics frameworks.',
-  alternates: {
-    canonical: '/insights',
-  },
-  openGraph: {
-    title: 'Health & Research Intelligence Library | Syma Tech Solutions',
-    description:
-      'Explore actionable articles, research briefs, and data engineering walkthroughs.',
-    url: '/insights',
-  },
-};
+export const metadata: Metadata = publicMetadata('/insights', 'Analytics Insights', 'Explore Syma Tech insights on healthcare, data and research analytics.');
 
 export default function InsightsPage() {
   return (

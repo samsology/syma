@@ -1,13 +1,10 @@
+import { publicMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Container } from '@/components/ui/Container';
 import EnrollmentForm from '@/components/forms/EnrollmentForm';
 
-export const metadata: Metadata = {
-  title: 'Programme applications',
-  description: 'Contact Syma Tech about a programme application or continue to student enrolment.',
-  alternates: { canonical: '/enroll' },
-};
+export const metadata: Metadata = publicMetadata('/enroll', 'Programme Enrolment', 'Review programme options and find the next step to enrol with Syma Tech.');
 
 export default function EnrollPage() {
   return (
@@ -32,3 +29,4 @@ export default function EnrollPage() {
     </div>
   );
 }
+

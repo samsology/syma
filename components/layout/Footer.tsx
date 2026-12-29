@@ -13,6 +13,9 @@ const services = [
 
 const programs = [
   { href: '/programs', label: 'Explore programmes' },
+  { href: '/nigeria', label: 'Learning in Nigeria' },
+  { href: '/africa', label: 'Learning across Africa' },
+  { href: '/faq', label: 'Programme FAQs' },
   { href: '/student/login', label: 'Student login' },
   { href: '/student/register', label: 'Create an account' },
 ];
@@ -20,7 +23,8 @@ const programs = [
 const companyLinks = [
   { href: '/about', label: 'About Us' },
   { href: '/portfolio', label: 'Portfolio & Cases' },
-  { href: '/insights', label: 'Insights & Blog' },
+  { href: '/blog', label: 'Learning guides' },
+  { href: '/insights', label: 'Insights' },
   { href: '/contact', label: 'Contact Support' },
   { href: '/student/login', label: 'Student Login' },
 ];
@@ -103,7 +107,7 @@ export default function Footer() {
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Learning resources</h2>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                <Link href="/insights" className="font-semibold text-brand-navy hover:underline">Explore the insights library</Link>
+                <Link href="/blog" className="font-semibold text-brand-navy hover:underline">Explore learning guides</Link>
               </p>
             </div>
             <div className="space-y-2 text-xs border-t border-slate-100 pt-4">
@@ -111,9 +115,9 @@ export default function Footer() {
                 <MapPin className="h-3.5 w-3.5 text-slate-400" />
                 Abuja, Nigeria
               </p>
-              <a href="mailto:symatechsolutions@gmail.com" className="flex items-center gap-2 hover:text-brand-cerulean transition-colors font-semibold">
+              <a href="mailto:hello@symatechs.com" className="flex items-center gap-2 hover:text-brand-cerulean transition-colors font-semibold">
                 <Mail className="h-3.5 w-3.5 text-slate-400" />
-                symatechsolutions@gmail.com
+                hello@symatechs.com
               </a>
             </div>
           </div>

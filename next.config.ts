@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.symatechs.com' }],
+        destination: 'https://symatechs.com/:path*',
+        permanent: true,
+      },
+      {
         source: '/manage-curriculum',
         destination: '/admin/curriculum',
         permanent: false,

@@ -1,23 +1,11 @@
+import { publicMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import ProgramsPageContent from './ProgramsPageContent';
 import { db } from '@/lib/db';
 import { getPublishedCourseCards } from '@/lib/courses/public-catalog';
 import { getCurrentStudent } from '@/lib/auth/student-session';
 
-export const metadata: Metadata = {
-  title: 'Practical-Based Data Programs',
-  description:
-    'LEARN. PRACTICE. BUILD. APPLY. Four rigorous, practical-based data programs taking you from data literacy to advanced healthcare analytics and biostatistics.',
-  alternates: {
-    canonical: '/programs',
-  },
-  openGraph: {
-    title: 'Data & Healthcare Analytics Programs | Syma Tech Solutions',
-    description:
-      'Master data analytics, data science, and healthcare analytics with live labs, mentor code reviews, real datasets, and certified outcomes.',
-    url: '/programs',
-  },
-};
+export const metadata: Metadata = publicMetadata('/programs', 'Online Data Programmes in Nigeria', 'Compare published Syma Tech data programmes by level, duration and fee.');
 
 export default async function ProgramsPage() {
   const student = await getCurrentStudent();

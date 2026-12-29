@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
+import { SITE_ORIGIN } from '@/lib/seo';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://symatechs.com';
+  const baseUrl = SITE_ORIGIN;
 
   return {
     rules: {

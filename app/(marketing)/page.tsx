@@ -4,20 +4,12 @@ import { HeroSection } from '@/components/sections/home/HeroSection';
 import { AcademySection } from '@/components/sections/home/AcademySection';
 import { StudentFaqSection } from '@/components/sections/home/StudentFaqSection';
 import { Container } from '@/components/ui/Container';
+import { publicMetadata } from '@/lib/seo';
 
 // Course prices and durations come from the current published catalogue.
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: { absolute: 'Syma Tech | Practical Data Learning in Nigeria' },
-  description: 'Explore Syma Tech data programmes, compare course fees and duration, and learn through practical lessons and assessments.',
-  alternates: { canonical: '/' },
-  openGraph: {
-    title: 'Syma Tech | Practical Data Learning',
-    description: 'Explore practical data programmes and discover your next learning step.',
-    url: '/',
-  },
-};
+export const metadata: Metadata = publicMetadata('/', 'Data Analytics & Data Science Training in Nigeria', 'Explore practical online data analytics, data science and healthcare analytics programmes for Nigerian graduates and professionals.');
 
 const steps = [
   ['Choose a programme', 'Compare the course information and learning outcomes.'],
@@ -31,6 +23,20 @@ export default function HomePage() {
     <div>
       <HeroSection />
       <AcademySection />
+      <section className="section-space bg-white">
+        <Container>
+          <p className="section-kicker">Learning experience</p>
+          <h2 className="section-title">Why learn with Syma Tech?</h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {[
+              ['Structured learning', 'Follow lessons and assessments in your course dashboard.'],
+              ['Practical work', 'Apply concepts through course exercises and assignment submissions.'],
+              ['Instructor feedback', 'Review comments on submitted assignments as you progress.'],
+            ].map(([title, description]) => <article key={title} className="surface-card p-5"><h3 className="font-bold text-slate-950">{title}</h3><p className="mt-2 text-sm text-slate-600">{description}</p></article>)}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-5"><Link href="/nigeria" className="text-link">Learning in Nigeria →</Link><Link href="/blog" className="text-link">Read learning guides →</Link></div>
+        </Container>
+      </section>
       <section id="how-it-works" className="section-space scroll-mt-24 bg-white">
         <Container>
           <p className="section-kicker">Getting started</p>
@@ -56,3 +62,4 @@ export default function HomePage() {
     </div>
   );
 }
+
