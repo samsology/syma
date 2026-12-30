@@ -11,6 +11,7 @@ import {
 import { summarizeCumulativeQuizScore } from '@/lib/curriculum/quiz-progress';
 import { LessonWorkspace } from '@/components/student/LessonWorkspace';
 import type { ItemDripStatus } from '@/components/student/WeeklyCurriculum';
+import { readLessonBlocks } from '@/lib/lessons/content-blocks';
 
 type StudentLessonPageProps = {
   params: Promise<{ courseId: string; lessonId: string }>;
@@ -80,6 +81,12 @@ export default async function StudentLessonPage({ params }: StudentLessonPagePro
     redirect(`/student/courses/${courseId}`);
   }
 
+  const blockRows = await db.lessonContentBlock.findMany({
+    where: { lessonId: lesson.id, version: 'PUBLISHED' },
+    orderBy: { sortOrder: 'asc' },
+    select: { blockKey: true, type: true, payload: true },
+  });
+
   // Calculate full drip progression status for the weekly outline
   const courseSequence = buildCourseItemSequence(enrollment.course);
   const dripStatusMap = calculateDripUnlockStatus(courseSequence, {
@@ -115,6 +122,7 @@ export default async function StudentLessonPage({ params }: StudentLessonPagePro
       courseId={courseId}
       courseTitle={enrollment.course.title}
       lesson={lesson}
+      contentBlocks={readLessonBlocks(blockRows)}
       weeks={enrollment.course.weeks as any}
       previousLesson={previousLesson ? { id: previousLesson.id, title: previousLesson.title } : null}
       nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}

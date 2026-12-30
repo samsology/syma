@@ -5,6 +5,8 @@ import { db } from '@/lib/db';
 import { LessonForm } from '@/components/admin/curriculum/CurriculumForms';
 import { ResourceManager } from '@/components/admin/curriculum/ResourceManager';
 import { updateLessonAction } from '../../../curriculum/actions';
+import { LessonBlockBuilder } from '@/components/admin/lessons/LessonBlockBuilder';
+import { readLessonBlocks } from '@/lib/lessons/content-blocks';
 
 type LessonEditPageProps = {
   params: Promise<{ id: string; lessonId: string }>;
@@ -16,7 +18,10 @@ export default async function LessonEditPage({ params }: LessonEditPageProps) {
   const lesson = course
     ? await db.lesson.findFirst({
         where: { id: lessonId, module: { week: { courseId: course.id } } },
-        include: { resources: { orderBy: { createdAt: 'asc' } } },
+        include: {
+          resources: { orderBy: { createdAt: 'asc' } },
+          contentBlocks: { orderBy: { sortOrder: 'asc' } },
+        },
       })
     : null;
 
@@ -54,6 +59,12 @@ export default async function LessonEditPage({ params }: LessonEditPageProps) {
           Manage instructional content, video links, preview eligibility, and attached supporting resources.
         </p>
       </div>
+
+      <section className="space-y-4">
+        <LessonBlockBuilder courseId={course.id} lessonId={lesson.id}
+          initialBlocks={readLessonBlocks(lesson.contentBlocks.filter(b => b.version === (lesson.blocksDraftUpdatedAt ? 'DRAFT' : 'PUBLISHED')), !!lesson.blocksDraftUpdatedAt)}
+          resources={lesson.resources.map(r => ({ id: r.id, name: r.name, fileUrl: r.fileUrl, fileType: r.fileType }))} />
+      </section>
 
       <section className="space-y-4">
         <h3 className="text-lg font-bold text-slate-900">Instructional Content</h3>

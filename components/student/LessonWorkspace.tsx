@@ -5,26 +5,24 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Check,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   FileText,
   ListOrdered,
-  Maximize2,
-  PanelRightClose,
-  PanelRightOpen,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { ResourceStage } from '@/components/resources/ResourceStage';
+import { LessonContentBlocks } from '@/components/lessons/LessonContentBlocks';
+import type { LessonBlock } from '@/lib/lessons/content-blocks';
+import type { LessonResource } from '@prisma/client';
 import { WeeklyCurriculum, WeeklyCurriculumWeek, ItemDripStatus } from '@/components/student/WeeklyCurriculum';
 
 interface LessonWorkspaceProps {
   cacheScope: string;
   courseId: string;
   courseTitle: string;
+  contentBlocks: LessonBlock[];
   lesson: {
     id: string;
     title: string;
@@ -37,7 +35,7 @@ interface LessonWorkspaceProps {
     weekNumber: number;
     weekTitle: string;
     moduleTitle: string;
-    resources: any[];
+    resources: LessonResource[];
   };
   weeks: WeeklyCurriculumWeek[];
   previousLesson: { id: string; title: string } | null;
@@ -55,13 +53,14 @@ interface LessonWorkspaceProps {
   quizAttempts: { quizId: string; passed: boolean; score: number }[];
   quizBestScores: Record<string, number>;
   quizOverrides: { quizId: string; additionalAttempts: number; progressionGranted: boolean }[];
-  setLessonProgressAction: (formData: FormData) => Promise<any>;
+  setLessonProgressAction: (formData: FormData) => Promise<void>;
 }
 
 export function LessonWorkspace({
   cacheScope,
   courseId,
   courseTitle,
+  contentBlocks,
   lesson,
   weeks,
   previousLesson,
@@ -183,17 +182,13 @@ export function LessonWorkspace({
         {/* Main Learning Stage */}
         <main className="flex-1 min-w-0 space-y-5">
           {/* In-Portal Primary Stage */}
-          <ResourceStage
-            cacheScope={cacheScope}
-            lessonTitle={lesson.title}
-            primaryVideoUrl={lesson.videoUrl}
-            primarySlideUrl={lesson.slideUrl}
-            primaryResourceType={lesson.resourceType}
-            resources={lesson.resources}
-          />
+          {contentBlocks.length > 0 && <LessonContentBlocks blocks={contentBlocks} cacheScope={cacheScope} />}
+          {(lesson.videoUrl || lesson.slideUrl || lesson.resources.some(r => r.description !== 'Lesson content block asset')) && (
+            <LegacyMaterials lesson={lesson} cacheScope={cacheScope} contentBlocks={contentBlocks} />
+          )}
 
           {/* Lesson Notes & Text Content */}
-          {lesson.content && (
+          {lesson.content && !(contentBlocks.length > 0 && lesson.content.trim() === 'Lesson content') && (
             <section className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-3">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <FileText className="h-4 w-4 text-brand-cerulean" />
@@ -302,4 +297,19 @@ export function LessonWorkspace({
       </div>
     </div>
   );
+}
+
+function LegacyMaterials({ lesson, cacheScope, contentBlocks }: {
+  lesson: LessonWorkspaceProps['lesson']; cacheScope: string; contentBlocks: LessonBlock[];
+}) {
+  const [open, setOpen] = useState(false);
+  const used = new Set(contentBlocks.flatMap(b => b.type === 'IMAGE' || b.type === 'PDF' ? [b.payload.url] : []));
+  return <section className="rounded-xl border bg-white p-4">
+    <button type="button" className="font-semibold text-blue-700" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? 'Close lesson materials' : 'Open lesson materials'}
+    </button>
+    {open && <ResourceStage cacheScope={cacheScope} lessonTitle={lesson.title}
+      primaryVideoUrl={lesson.videoUrl} primarySlideUrl={lesson.slideUrl}
+      primaryResourceType={lesson.resourceType} resources={lesson.resources.filter(r => !used.has(r.fileUrl) && r.description !== 'Lesson content block asset')} />}
+  </section>;
 }

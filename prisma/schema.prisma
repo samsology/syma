@@ -375,13 +375,32 @@ model Lesson {
   sortOrder    Int
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
+  blocksDraftUpdatedAt DateTime?
 
   module    CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   resources LessonResource[]
+  contentBlocks LessonContentBlock[]
   progress  LessonProgress[]
 
   @@unique([moduleId, slug])
   @@index([moduleId])
+}
+
+model LessonContentBlock {
+  id        String   @id @default(cuid())
+  lessonId  String
+  blockKey  String
+  type      String
+  version   String
+  payload   Json
+  sortOrder Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, version, blockKey])
+  @@index([lessonId, version, sortOrder])
 }
 
 model LessonProgress {
