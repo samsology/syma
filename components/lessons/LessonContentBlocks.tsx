@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useState, type ReactNode } from 'react';
-import { getR2ProxyUrl, parseYouTubeId } from '@/lib/resources/embed';
+import { buildYouTubeEmbedUrl, getR2ProxyUrl, parseYouTubeId } from '@/lib/resources/embed';
 import { ResourceRenderer } from '@/components/resources/ResourceRenderer';
 import type { LessonBlock } from '@/lib/lessons/content-blocks';
 
@@ -78,7 +78,7 @@ function MediaBlock({ block, cacheScope }: { block: Exclude<LessonBlock, { type:
     const youtube = parseYouTubeId(url);
     return <figure className="space-y-2">
       {open ? youtube?.videoId
-        ? <iframe title={block.payload.caption || 'Lesson video'} src={`https://www.youtube-nocookie.com/embed/${youtube.videoId}`} className="aspect-video w-full rounded-xl" allowFullScreen loading="lazy" />
+        ? <iframe title={block.payload.caption || 'Lesson video'} src={buildYouTubeEmbedUrl(youtube.videoId)} className="aspect-video w-full rounded-xl" allowFullScreen loading="lazy" />
         : <video src={url} controls preload="none" className="aspect-video w-full rounded-xl" />
         : <button type="button" onClick={() => setOpen(true)} className="rounded-lg border px-4 py-2">Load video</button>}
       {block.payload.caption && <figcaption className="text-sm text-slate-500">{block.payload.caption}</figcaption>}

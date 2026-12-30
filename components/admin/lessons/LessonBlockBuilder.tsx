@@ -41,9 +41,9 @@ function TextEditor({ value, onChange }: { value: string; onChange: (v: string) 
   </div>;
 }
 
-export function LessonBlockBuilder({ courseId, lessonId, initialBlocks, resources }: {
-  courseId: string; lessonId: string; initialBlocks: LessonBlock[];
-  resources: { id: string; name: string; fileUrl: string; fileType: string }[];
+export function LessonBlockBuilder({ courseId, lessonId, expectedUpdatedAt, initialBlocks, resources }: {
+  courseId: string; lessonId: string; expectedUpdatedAt: string; initialBlocks: LessonBlock[];
+  resources: { id: string; name: string; fileUrl: string; fileType: string; isActive: boolean }[];
 }) {
   const [blocks, setBlocks] = useState<EditableBlock[]>(initialBlocks);
   const [preview, setPreview] = useState(false);
@@ -64,12 +64,13 @@ export function LessonBlockBuilder({ courseId, lessonId, initialBlocks, resource
       return next;
     });
   }
-  async function upload(block: Extract<LessonBlock, { type: 'IMAGE' | 'PDF' }>, file?: File) {
+  async function upload(block: Exclude<LessonBlock, { type: 'TEXT' }>, file?: File) {
     if (!file) return;
     setError(''); setUploading(block.key); setProgress(0);
     try {
       const prepared = block.type === 'IMAGE' ? await prepareLessonImage(file) : file;
-      const result = await uploadFileDirectToR2({ file: prepared, courseId, lessonId, resourceType: block.type === 'PDF' ? 'DOCUMENT' : 'FILE', onProgress: setProgress });
+      const resourceType = block.type === 'PDF' ? 'DOCUMENT' : block.type === 'VIDEO' ? 'VIDEO' : 'FILE';
+      const result = await uploadFileDirectToR2({ file: prepared, courseId, lessonId, resourceType, onProgress: setProgress });
       updateMedia(block.key, { url: result.fileUrl });
     } catch { setError('Upload failed. Please try again.'); }
     finally { setUploading(null); }
@@ -78,6 +79,7 @@ export function LessonBlockBuilder({ courseId, lessonId, initialBlocks, resource
     <h3 className="text-xl font-bold">Multimedia lesson builder</h3>
     <p className="text-sm text-slate-600">Arrange blocks in learning order. Draft changes stay separate until published.</p>
     <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
+    <input type="hidden" name="expectedUpdatedAt" value={state.updatedAt || expectedUpdatedAt} />
     <div className="flex flex-wrap gap-2">
       {(['TEXT', 'IMAGE', 'VIDEO', 'PDF'] as const).map(type => <button key={type} type="button" className={button} onClick={() => setBlocks(old => [...old, newBlock(type)])}>Add {type.toLowerCase()}</button>)}
       <button type="button" className={button} onClick={() => setPreview(!preview)}>{preview ? 'Return to editor' : 'Preview lesson'}</button>
@@ -96,15 +98,17 @@ export function LessonBlockBuilder({ courseId, lessonId, initialBlocks, resource
         <label className="block text-sm">Media URL
           <input className={input} value={block.payload.url} onChange={e => updateMedia(block.key, { url: e.target.value })} />
         </label>
-        {(block.type === 'IMAGE' || block.type === 'PDF') && <label className="block text-sm">Upload {block.type.toLowerCase()}
-          <input type="file" accept={block.type === 'IMAGE' ? 'image/*' : 'application/pdf'} disabled={!!uploading} onChange={e => upload(block, e.target.files?.[0])} className="block mt-1" />
+        {(block.type === 'IMAGE' || block.type === 'PDF' || block.type === 'VIDEO') && <label className="block text-sm">Upload {block.type.toLowerCase()}
+          <input type="file" accept={block.type === 'IMAGE' ? 'image/png,image/jpeg,image/webp' : block.type === 'PDF' ? 'application/pdf' : 'video/mp4,video/webm,video/ogg,video/x-m4v'} disabled={!!uploading} onChange={e => upload(block, e.target.files?.[0])} className="block mt-1" />
         </label>}
         {block.type === 'PDF' && <label className="block text-sm">Existing PDF
           <select className={input} value={block.payload.url} onChange={e => updateMedia(block.key, { url: e.target.value })}>
             <option value="">Choose a PDF</option>
-            {resources.filter(r => /pdf/i.test(r.fileType + r.fileUrl)).map(r => <option key={r.id} value={r.fileUrl}>{r.name}</option>)}
+            {resources.filter(r => r.isActive && /pdf/i.test(r.fileType + r.fileUrl)).map(r => <option key={r.id} value={r.fileUrl}>{r.name}</option>)}
           </select>
         </label>}
+        {block.type === 'PDF' && block.payload.url.startsWith('r2://') && resources.some(r => r.fileUrl === block.payload.url && !r.isActive) &&
+          <p role="status" className="text-sm text-amber-800">This PDF resource is inactive. Reactivate it in Lesson Resources before publishing this block.</p>}
         {block.type === 'IMAGE' && <>
           <label className="block text-sm">Alternative text<input className={input} value={block.payload.alt} onChange={e => replace(block.key, { ...block, payload: { ...block.payload, alt: e.target.value } })} /></label>
           <label className="block text-sm">Width<select className={input} value={block.payload.width} onChange={e => replace(block.key, { ...block, payload: { ...block.payload, width: e.target.value as 'small' | 'medium' | 'full' } })}>

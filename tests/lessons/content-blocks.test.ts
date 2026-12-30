@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { draftBlocksSchema, lessonBlocksSchema, readLessonBlocks } from '../../lib/lessons/content-blocks';
+import { draftBlocksSchema, isSupportedLessonVideoUrl, lessonBlocksSchema, readLessonBlocks } from '../../lib/lessons/content-blocks';
 
 const blocks = [
   { key: 'intro', type: 'TEXT', payload: { text: '# Introduction\n\n**Data**' } },
@@ -24,7 +24,29 @@ test('drafts can be incomplete and publication requires completed media', () => 
 
 test('duplicate keys and unsupported video URLs are rejected for publication', () => {
   assert.equal(lessonBlocksSchema.safeParse([blocks[0], blocks[0]]).success, false);
-  assert.equal(lessonBlocksSchema.safeParse([{ key: 'v', type: 'VIDEO', payload: { url: 'https://example.com/page', caption: '' } }]).success, false);
+  assert.equal(lessonBlocksSchema.safeParse([{ key: 'v', type: 'VIDEO', payload: { url: 'https://untrusted.example/video.mp4', caption: '' } }]).success, false);
+});
+
+test('video URLs accept secure YouTube, approved direct media, and scoped R2 uploads only', () => {
+  for (const url of [
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://youtu.be/dQw4w9WgXcQ',
+    'https://symatechs.com/media/lesson.mp4',
+    'r2://courses/c1/lessons/l1/video/lesson.webm',
+  ]) assert.equal(isSupportedLessonVideoUrl(url), true, url);
+  for (const url of [
+    'http://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ',
+    'https://untrusted.example/lesson.mp4',
+    'https://symatechs.com/lesson.mov',
+    'https://localhost/lesson.mp4',
+    'https://127.0.0.1/lesson.mp4',
+    'https://192.168.1.5/lesson.mp4',
+    'https://vimeo.com/12345678',
+    'not a url',
+    'r2://courses/c1/lessons/l1/file/lesson.mp4',
+    'r2://courses/c1/lessons/../video/lesson.mp4',
+  ]) assert.equal(isSupportedLessonVideoUrl(url), false, url);
 });
 
 test('unknown stored blocks are skipped without dropping valid content', () => {

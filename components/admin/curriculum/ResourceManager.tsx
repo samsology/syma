@@ -59,6 +59,22 @@ function formatBytes(bytes?: number | null) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function ResourceDeleteForm({ courseId, resource }: { courseId: string; resource: LessonResource }) {
+  const [state, action, pending] = useActionState(deleteResourceAction, initialState);
+  return <div className="flex flex-col items-end gap-1">
+    <form action={action} onSubmit={event => {
+      if (!window.confirm(`Remove resource "${resource.name}"?`)) event.preventDefault();
+    }}>
+      <input type="hidden" name="courseId" value={courseId} />
+      <input type="hidden" name="resourceId" value={resource.id} />
+      <button type="submit" disabled={pending} aria-label={`Remove ${resource.name}`} className="rounded-md p-1.5 text-error hover:bg-red-50 disabled:opacity-50">
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </form>
+    {state.formError && <p role="alert" className="max-w-64 text-right text-xs text-red-700">{state.formError}</p>}
+  </div>;
+}
+
 function ResourcePreviewModal({
   title,
   fileUrl,
@@ -759,24 +775,7 @@ export function ResourceManager({
                 </button>
 
                 {/* Delete Button */}
-                <form
-                  action={deleteResourceAction}
-                  onSubmit={(event) => {
-                    if (!window.confirm(`Remove resource "${resource.name}"?`)) {
-                      event.preventDefault();
-                    }
-                  }}
-                >
-                  <input type="hidden" name="courseId" value={courseId} />
-                  <input type="hidden" name="resourceId" value={resource.id} />
-                  <button
-                    type="submit"
-                    aria-label={`Remove ${resource.name}`}
-                    className="rounded-md p-1.5 text-error hover:bg-red-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </form>
+                <ResourceDeleteForm courseId={courseId} resource={resource} />
               </div>
             </div>
           )

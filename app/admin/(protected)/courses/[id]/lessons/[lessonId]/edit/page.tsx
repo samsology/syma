@@ -61,9 +61,9 @@ export default async function LessonEditPage({ params }: LessonEditPageProps) {
       </div>
 
       <section className="space-y-4">
-        <LessonBlockBuilder courseId={course.id} lessonId={lesson.id}
+        <LessonBlockBuilder courseId={course.id} lessonId={lesson.id} expectedUpdatedAt={lesson.updatedAt.toISOString()}
           initialBlocks={readLessonBlocks(lesson.contentBlocks.filter(b => b.version === (lesson.blocksDraftUpdatedAt ? 'DRAFT' : 'PUBLISHED')), !!lesson.blocksDraftUpdatedAt)}
-          resources={lesson.resources.map(r => ({ id: r.id, name: r.name, fileUrl: r.fileUrl, fileType: r.fileType }))} />
+          resources={lesson.resources.map(r => ({ id: r.id, name: r.name, fileUrl: r.fileUrl, fileType: r.fileType, isActive: r.isActive }))} />
       </section>
 
       <section className="space-y-4">

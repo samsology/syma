@@ -20,7 +20,9 @@ import {
   ASSIGNMENT_MAX_FILE_SIZE,
   validateAssignmentFile,
 } from '@/lib/assignments/files';
-import { isR2KeyForCourseWeekAssignment } from '@/lib/resources/r2-upload-key';
+import { isR2KeyForCourseLesson, isR2KeyForCourseWeekAssignment } from '@/lib/resources/r2-upload-key';
+import { blockReferencesResource, replaceBlockResourceUrl } from '@/lib/lessons/resource-block-references';
+import { lessonBlockSchema } from '@/lib/lessons/content-blocks';
 
 export type CurriculumFormState = {
   success?: boolean;
@@ -505,52 +507,117 @@ export async function updateResourceAction(
     });
     if (!resource) throw new Error('Resource not found.');
 
-    await db.lessonResource.update({
-      where: { id: resourceId },
-      data: {
-        name: parsed.data.name,
-        description: parsed.data.description || null,
-        resourceType: parsed.data.resourceType,
-        sourceType: parsed.data.sourceType,
-        fileUrl: parsed.data.fileUrl,
-        fileType: parsed.data.fileType.toLowerCase(),
-        fileSize: parsed.data.fileSize === '' ? null : parsed.data.fileSize,
-        storageKey: parsed.data.storageKey ?? resource.storageKey,
-        mimeType: parsed.data.mimeType ?? resource.mimeType,
-        sortOrder: parsed.data.sortOrder ?? resource.sortOrder,
-        isDownloadable: parsed.data.isDownloadable ?? true,
-        isActive: parsed.data.isActive ?? true,
-      },
+    const nextFileUrl = parsed.data.fileUrl;
+    let replacementMimeType: string | undefined;
+    if (parsed.data.sourceType === 'R2') {
+      if (!nextFileUrl.startsWith('r2://')) return { formError: 'R2 resources must use an r2:// storage reference.' };
+      const key = nextFileUrl.slice(5);
+      if (!isR2KeyForCourseLesson(key, courseId, resource.lessonId)) return { formError: 'The replacement file is not stored under this lesson.' };
+      const metadata = await r2Storage.getMetadata(key);
+      if (!metadata || !metadata.size || metadata.size <= 0) return { formError: 'The replacement file was not found in R2 storage.' };
+      replacementMimeType = metadata.contentType?.toLowerCase();
+    }
+
+    const lesson = await db.lesson.findUnique({ where: { id: resource.lessonId }, select: { updatedAt: true } });
+    if (!lesson) return { formError: 'Lesson not found.' };
+    await db.$transaction(async tx => {
+      const claimed = await tx.lesson.updateMany({ where: { id: resource.lessonId, updatedAt: lesson.updatedAt }, data: { updatedAt: new Date() } });
+      if (claimed.count !== 1) throw new Error('This lesson changed while you were editing its resource. Reload and try again.');
+      const blockRows = await tx.lessonContentBlock.findMany({ where: { lessonId: resource.lessonId }, select: { id: true, type: true, payload: true, version: true } });
+      const publishedReferences = blockRows.some(row => row.version === 'PUBLISHED' && blockReferencesResource(row, resource.fileUrl));
+      if (publishedReferences && parsed.data.isActive === false) {
+        throw new Error('This resource is used by published lesson content. Replace the block media before deactivating it.');
+      }
+      if (nextFileUrl !== resource.fileUrl) {
+        for (const row of blockRows) {
+          if (!blockReferencesResource(row, resource.fileUrl)) continue;
+          if (replacementMimeType) {
+            const matches = row.type === 'PDF' ? replacementMimeType === 'application/pdf'
+              : row.type === 'IMAGE' ? replacementMimeType.startsWith('image/')
+                : row.type === 'VIDEO' && replacementMimeType.startsWith('video/');
+            if (!matches) throw new Error(`The replacement file type does not match the ${row.type.toLowerCase()} block.`);
+          }
+          const nextPayload = replaceBlockResourceUrl(row, resource.fileUrl, nextFileUrl);
+          if (!lessonBlockSchema.safeParse({ key: row.id, type: row.type, payload: nextPayload }).success) {
+            throw new Error(`The replacement URL is not valid for the ${row.type.toLowerCase()} block.`);
+          }
+        }
+      }
+      await tx.lessonResource.update({
+        where: { id: resourceId },
+        data: {
+          name: parsed.data.name,
+          description: parsed.data.description || null,
+          resourceType: parsed.data.resourceType,
+          sourceType: parsed.data.sourceType,
+          fileUrl: nextFileUrl,
+          fileType: parsed.data.fileType.toLowerCase(),
+          fileSize: parsed.data.fileSize === '' ? null : parsed.data.fileSize,
+          storageKey: parsed.data.sourceType === 'R2' ? (parsed.data.storageKey ?? resource.storageKey) : null,
+          mimeType: parsed.data.sourceType === 'R2' ? (parsed.data.mimeType ?? resource.mimeType) : null,
+          sortOrder: parsed.data.sortOrder ?? resource.sortOrder,
+          isDownloadable: parsed.data.isDownloadable ?? true,
+          isActive: parsed.data.isActive ?? true,
+        },
+      });
+      if (nextFileUrl !== resource.fileUrl) {
+        for (const row of blockRows) {
+          if (!blockReferencesResource(row, resource.fileUrl)) continue;
+          await tx.lessonContentBlock.update({ where: { id: row.id }, data: { payload: replaceBlockResourceUrl(row, resource.fileUrl, nextFileUrl) as Prisma.InputJsonValue } });
+        }
+      }
     });
     refresh(courseId);
+    revalidatePath(`/student/courses/${courseId}/lessons/${resource.lessonId}`);
     return { success: true };
   } catch (error) {
     return { formError: error instanceof Error ? error.message : 'Unable to update resource.' };
   }
 }
 
-export async function deleteResourceAction(formData: FormData) {
+export async function deleteResourceAction(_state: CurriculumFormState, formData: FormData): Promise<CurriculumFormState> {
   const courseId = String(formData.get('courseId') ?? '');
   const resourceId = String(formData.get('resourceId') ?? '');
   await requireCourse(courseId);
   const resource = await db.lessonResource.findFirst({
     where: { id: resourceId, lesson: { module: { week: { courseId } } } },
   });
-  if (!resource) throw new Error('Resource not found.');
-  await db.lessonResource.delete({ where: { id: resourceId } });
+  if (!resource) return { formError: 'Resource not found.' };
 
-  // Clean up R2 object if applicable
-  if (resource.sourceType === 'R2' || resource.storageKey) {
-    const key = resource.storageKey || resource.fileUrl.replace(/^r2:\/\//i, '');
-    if (key) {
-      const { storageService } = await import('@/lib/storage');
-      await storageService.delete(key).catch((err) => {
-        console.error(`Failed to delete R2 object for key ${key}:`, err);
+  try {
+    const lesson = await db.lesson.findUnique({ where: { id: resource.lessonId }, select: { updatedAt: true } });
+    if (!lesson) return { formError: 'Lesson not found.' };
+    const deletedResource = await db.$transaction(async tx => {
+      const claimed = await tx.lesson.updateMany({ where: { id: resource.lessonId, updatedAt: lesson.updatedAt }, data: { updatedAt: new Date() } });
+      if (claimed.count !== 1) throw new Error('This lesson changed while you were editing its resources. Reload and try again.');
+      const rows = await tx.lessonContentBlock.findMany({ where: { type: { in: ['IMAGE', 'PDF', 'VIDEO'] } }, select: { type: true, payload: true } });
+      if (rows.some(row => blockReferencesResource(row, resource.fileUrl))) {
+        throw new Error('This resource is still used by a lesson content block. Remove or replace that block before deleting the resource.');
+      }
+      const shared = await tx.lessonResource.findFirst({
+        where: { id: { not: resource.id }, OR: [{ fileUrl: resource.fileUrl }, ...(resource.storageKey ? [{ storageKey: resource.storageKey }] : [])] },
+        select: { id: true },
       });
+      if (shared) throw new Error('This file is shared by another resource record and cannot be deleted here.');
+      return tx.lessonResource.delete({ where: { id: resourceId } });
+    });
+
+    if (deletedResource.sourceType === 'R2' || deletedResource.storageKey) {
+      const key = deletedResource.storageKey || deletedResource.fileUrl.replace(/^r2:\/\//i, '');
+      if (key) {
+        const { storageService } = await import('@/lib/storage');
+        await storageService.delete(key).catch((err) => {
+          console.error('Failed to delete unreferenced R2 resource object:', err);
+        });
+      }
     }
+  } catch (error) {
+    return { formError: error instanceof Error ? error.message : 'Unable to delete resource.' };
   }
 
   refresh(courseId);
+  revalidatePath(`/student/courses/${courseId}/lessons/${resource.lessonId}`);
+  return { success: true };
 }
 
 export async function moveResourceAction(formData: FormData) {
