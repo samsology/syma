@@ -29,6 +29,7 @@ import { PdfViewer } from './PdfViewer';
 import type { ResourceType, ResourceSource } from '@/lib/resources/types';
 
 interface ResourceRendererProps {
+  readingMode?: boolean;
   id?: string;
   resourceId?: string;
   title: string;
@@ -52,6 +53,7 @@ function formatBytes(bytes?: number | null) {
 }
 
 export function ResourceRenderer({
+  readingMode = false,
   id,
   resourceId,
   title,
@@ -411,6 +413,7 @@ export function ResourceRenderer({
 
     return (
       <PowerPointViewer
+        readingMode={readingMode}
         fileUrl={effectiveUrl}
         storageKey={computedStorageKey}
         title={title}
@@ -434,6 +437,7 @@ export function ResourceRenderer({
 
     return (
       <PdfViewer
+        readingMode={readingMode}
         fileUrl={effectiveUrl}
         storageKey={computedStorageKey}
         title={title}

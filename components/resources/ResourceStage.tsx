@@ -24,6 +24,7 @@ import {
 } from '@/lib/resources/embed';
 
 interface ResourceStageProps {
+  readingMode?: boolean;
   cacheScope?: string;
   lessonTitle: string;
   primaryVideoUrl?: string | null;
@@ -33,6 +34,7 @@ interface ResourceStageProps {
 }
 
 export function ResourceStage({
+  readingMode = false,
   cacheScope,
   lessonTitle,
   primaryVideoUrl,
@@ -121,16 +123,17 @@ export function ResourceStage({
   }
 
   const [activeMedia, setActiveMedia] = useState(computedInitialActive);
+  const [showMaterials, setShowMaterials] = useState(false);
 
   return (
-    <div className="space-y-6">
+    <div className={readingMode ? 'space-y-6 max-md:flex max-md:flex-1 max-md:flex-col max-md:space-y-0' : 'space-y-6'}>
       {/* 1. Active In-Portal Media Stage */}
       {activeMedia && (
         <section
           id="in-portal-resource-stage"
-          className="rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-sm transition"
+          className={`rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-sm transition ${readingMode ? 'max-md:flex max-md:flex-1 max-md:flex-col max-md:rounded-none max-md:border-0 max-md:bg-slate-950 max-md:p-0 max-md:shadow-none' : ''}`}
         >
-          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className={`mb-3 flex items-center justify-between border-b border-slate-100 pb-3 ${readingMode ? 'max-md:hidden' : ''}`}>
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-navy text-white shadow-xs">
                 {activeMedia.resourceType === 'VIDEO' ? (
@@ -169,6 +172,7 @@ export function ResourceStage({
           </div>
 
           <ResourceRenderer
+            readingMode={readingMode}
             cacheScope={cacheScope}
             id={activeMedia.id}
             title={activeMedia.title}
@@ -184,8 +188,13 @@ export function ResourceStage({
       )}
 
       {/* 2. Structured Learning Materials & Practice Assets */}
+      {readingMode && resources.length > 0 && <button type="button" aria-expanded={showMaterials}
+        onClick={() => setShowMaterials(!showMaterials)}
+        className="hidden max-md:block shrink-0 border-t border-white/15 bg-slate-900 px-4 py-3 text-left text-sm font-semibold text-white">
+        {showMaterials ? 'Hide materials' : 'More materials'}
+      </button>}
       {resources && resources.length > 0 && (
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <section className={`rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4 ${readingMode && !showMaterials ? 'max-md:hidden' : ''}`}>
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-base font-extrabold text-slate-950 font-heading">

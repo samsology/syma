@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { ResourceStage } from '@/components/resources/ResourceStage';
+import { MobileReadingFrame } from '@/components/resources/MobileReadingFrame';
 import { LessonContentBlocks } from '@/components/lessons/LessonContentBlocks';
 import type { LessonBlock } from '@/lib/lessons/content-blocks';
 import type { LessonResource } from '@prisma/client';
@@ -308,8 +309,8 @@ function LegacyMaterials({ lesson, cacheScope, contentBlocks }: {
     <button type="button" className="font-semibold text-blue-700" aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? 'Close lesson materials' : 'Open lesson materials'}
     </button>
-    {open && <ResourceStage cacheScope={cacheScope} lessonTitle={lesson.title}
+    {open && <MobileReadingFrame title={lesson.title} onClose={() => setOpen(false)}><ResourceStage readingMode cacheScope={cacheScope} lessonTitle={lesson.title}
       primaryVideoUrl={lesson.videoUrl} primarySlideUrl={lesson.slideUrl}
-      primaryResourceType={lesson.resourceType} resources={lesson.resources.filter(r => !used.has(r.fileUrl) && r.description !== 'Lesson content block asset')} />}
+      primaryResourceType={lesson.resourceType} resources={lesson.resources.filter(r => !used.has(r.fileUrl) && r.description !== 'Lesson content block asset')} /></MobileReadingFrame>}
   </section>;
 }

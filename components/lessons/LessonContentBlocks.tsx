@@ -3,6 +3,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { buildYouTubeEmbedUrl, getR2ProxyUrl, parseYouTubeId } from '@/lib/resources/embed';
 import { ResourceRenderer } from '@/components/resources/ResourceRenderer';
+import { MobileReadingFrame } from '@/components/resources/MobileReadingFrame';
 import type { LessonBlock } from '@/lib/lessons/content-blocks';
 
 function inline(text: string): ReactNode[] {
@@ -99,8 +100,10 @@ function MediaBlock({ block, cacheScope }: { block: Exclude<LessonBlock, { type:
   return <section className="space-y-2">
     <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="rounded-lg border px-4 py-2">{open ? 'Close PDF' : 'Open PDF'}</button>
     {block.payload.caption && <p className="text-sm text-slate-500">{block.payload.caption}</p>}
-    {open && <ResourceRenderer title={block.payload.caption || 'Lesson PDF'} fileUrl={block.payload.url} fileType="pdf"
-      sourceType={block.payload.url.startsWith('r2://') ? 'R2' : 'EXTERNAL'} cacheScope={cacheScope} />}
+    {open && <MobileReadingFrame title={block.payload.caption || 'Lesson PDF'} onClose={() => setOpen(false)}>
+      <ResourceRenderer readingMode title={block.payload.caption || 'Lesson PDF'} fileUrl={block.payload.url} fileType="pdf"
+      sourceType={block.payload.url.startsWith('r2://') ? 'R2' : 'EXTERNAL'} cacheScope={cacheScope} />
+    </MobileReadingFrame>}
   </section>;
 }
 

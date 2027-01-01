@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import JSZip from 'jszip';
+import type JSZip from 'jszip';
 import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
   Download,
-  ExternalLink,
   Maximize2,
   Minimize2,
   Presentation,
@@ -16,6 +15,7 @@ import {
 import { extractR2StorageKey } from '@/lib/resources/embed';
 
 interface ParsedSlide {
+  loaded?: boolean;
   slideNum: number;
   title: string;
   imageDataUrl: string | null;
@@ -23,6 +23,7 @@ interface ParsedSlide {
 }
 
 interface PowerPointViewerProps {
+  readingMode?: boolean;
   fileUrl: string;
   storageKey?: string;
   title: string;
@@ -30,6 +31,55 @@ interface PowerPointViewerProps {
   fileSize?: number | null;
   isDownloadable?: boolean;
   className?: string;
+}
+
+async function parseSlide(zip: JSZip, slidePath: string, slideNum: number): Promise<ParsedSlide> {
+  // 1. Check relationships for embedded media images
+  const relPath = slidePath
+    .replace('ppt/slides/', 'ppt/slides/_rels/')
+    .replace('.xml', '.xml.rels');
+  const relFile = zip.files[relPath];
+
+  let imageDataUrl: string | null = null;
+  if (relFile) {
+    const relXml = await relFile.async('text');
+    const imgMatch = relXml.match(/Target="\.\.\/media\/([^"]+)"/);
+    if (imgMatch && imgMatch[1]) {
+      const mediaFileName = imgMatch[1];
+      const mediaPath = `ppt/media/${mediaFileName}`;
+      const mediaFile = zip.files[mediaPath];
+      if (mediaFile) {
+        const ext = mediaFileName.split('.').pop()?.toLowerCase();
+        let mimeType = 'image/png';
+        if (ext === 'jpg' || ext === 'jpeg') mimeType = 'image/jpeg';
+        else if (ext === 'svg') mimeType = 'image/svg+xml';
+        else if (ext === 'gif') mimeType = 'image/gif';
+        else if (ext === 'webp') mimeType = 'image/webp';
+
+        const base64 = await mediaFile.async('base64');
+        imageDataUrl = `data:${mimeType};base64,${base64}`;
+      }
+    }
+  }
+
+  // 2. Extract text paragraphs from slide XML
+  const xmlText = await zip.files[slidePath].async('text');
+  const rawTexts = Array.from(xmlText.matchAll(/<a:t[^>]*>(.*?)<\/a:t>/g))
+    .map((m) => m[1]?.trim())
+    .filter((t): t is string => Boolean(t && t.length > 0));
+
+  // Deduplicate consecutive identical texts
+  const textParagraphs: string[] = [];
+  for (const t of rawTexts) {
+    if (textParagraphs[textParagraphs.length - 1] !== t) {
+      textParagraphs.push(t);
+    }
+  }
+
+  const slideTitle = textParagraphs[0] || `Slide ${slideNum}`;
+
+
+  return { slideNum, title: slideTitle, imageDataUrl, textParagraphs, loaded: true };
 }
 
 function formatBytes(bytes?: number | null) {
@@ -40,6 +90,7 @@ function formatBytes(bytes?: number | null) {
 }
 
 export function PowerPointViewer({
+  readingMode = false,
   fileUrl,
   storageKey,
   title,
@@ -55,6 +106,7 @@ export function PowerPointViewer({
   const [error, setError] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const viewerRef = useRef<HTMLDivElement>(null);
+  const deckRef = useRef<{ zip: JSZip; paths: string[] } | null>(null);
 
   const resolvedKey =
     extractR2StorageKey(storageKey) ||
@@ -101,6 +153,7 @@ export function PowerPointViewer({
       const arrayBuffer = await response.arrayBuffer();
 
       setLoadingProgress('Parsing PowerPoint slide structures...');
+      const { default: JSZip } = await import('jszip');
       const zip = await JSZip.loadAsync(arrayBuffer);
       const files = Object.keys(zip.files);
 
@@ -117,67 +170,13 @@ export function PowerPointViewer({
         throw new Error('No presentation slides were found in this PowerPoint file.');
       }
 
-      setLoadingProgress(`Extracting ${slidePaths.length} presentation slides...`);
-
-      const parsedSlides: ParsedSlide[] = [];
-
-      for (let i = 0; i < slidePaths.length; i++) {
-        const slidePath = slidePaths[i];
-        const slideNum = i + 1;
-
-        // 1. Check relationships for embedded media images
-        const relPath = slidePath
-          .replace('ppt/slides/', 'ppt/slides/_rels/')
-          .replace('.xml', '.xml.rels');
-        const relFile = zip.files[relPath];
-
-        let imageDataUrl: string | null = null;
-        if (relFile) {
-          const relXml = await relFile.async('text');
-          const imgMatch = relXml.match(/Target="\.\.\/media\/([^"]+)"/);
-          if (imgMatch && imgMatch[1]) {
-            const mediaFileName = imgMatch[1];
-            const mediaPath = `ppt/media/${mediaFileName}`;
-            const mediaFile = zip.files[mediaPath];
-            if (mediaFile) {
-              const ext = mediaFileName.split('.').pop()?.toLowerCase();
-              let mimeType = 'image/png';
-              if (ext === 'jpg' || ext === 'jpeg') mimeType = 'image/jpeg';
-              else if (ext === 'svg') mimeType = 'image/svg+xml';
-              else if (ext === 'gif') mimeType = 'image/gif';
-              else if (ext === 'webp') mimeType = 'image/webp';
-
-              const base64 = await mediaFile.async('base64');
-              imageDataUrl = `data:${mimeType};base64,${base64}`;
-            }
-          }
-        }
-
-        // 2. Extract text paragraphs from slide XML
-        const xmlText = await zip.files[slidePath].async('text');
-        const rawTexts = Array.from(xmlText.matchAll(/<a:t[^>]*>(.*?)<\/a:t>/g))
-          .map((m) => m[1]?.trim())
-          .filter((t): t is string => Boolean(t && t.length > 0));
-
-        // Deduplicate consecutive identical texts
-        const textParagraphs: string[] = [];
-        for (const t of rawTexts) {
-          if (textParagraphs[textParagraphs.length - 1] !== t) {
-            textParagraphs.push(t);
-          }
-        }
-
-        const slideTitle = textParagraphs[0] || `Slide ${slideNum}`;
-
-        parsedSlides.push({
-          slideNum,
-          title: slideTitle,
-          imageDataUrl,
-          textParagraphs,
-        });
-      }
-
-      setSlides(parsedSlides);
+      setLoadingProgress('Preparing the first slide...');
+      const first = await parseSlide(zip, slidePaths[0], 1);
+      deckRef.current = { zip, paths: slidePaths };
+      setSlides(slidePaths.map((_, index) => index === 0 ? first : ({
+        slideNum: index + 1, title: `Slide ${index + 1}`, imageDataUrl: null,
+        textParagraphs: [], loaded: false,
+      })));
       setCurrentSlideIndex(0);
       setIsLoading(false);
     } catch (err: unknown) {
@@ -185,13 +184,37 @@ export function PowerPointViewer({
       setError((err as Error).message || 'Failed to render presentation slides.');
       setIsLoading(false);
     }
-  }, [fileUrl]);
+  }, [fileUrl, resolvedKey]);
 
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => { if (!cancelled) void loadPresentation(); });
     return () => { cancelled = true; };
   }, [loadPresentation]);
+
+  // Decode the selected slide first, then prepare the next slide in the background.
+  useEffect(() => {
+    const deck = deckRef.current;
+    if (!deck || !slides.length) return;
+    let cancelled = false;
+    const indices = [currentSlideIndex, currentSlideIndex + 1];
+    const prepare = async () => {
+      for (const index of indices) {
+        if (cancelled || !deck.paths[index] || slides[index]?.loaded) continue;
+        try {
+          const slide = await parseSlide(deck.zip, deck.paths[index], index + 1);
+          if (cancelled || deckRef.current !== deck) return;
+          setSlides(previous => previous.map((item, i) => i === index ? slide : item));
+        } catch (error) {
+          console.warn('[PowerPointViewer] Slide could not be decoded:', error);
+          if (!cancelled) setSlides(previous => previous.map((item, i) => i === index
+            ? { ...item, loaded: true, title: `Slide ${index + 1} could not be loaded` } : item));
+        }
+      }
+    };
+    void prepare();
+    return () => { cancelled = true; };
+  }, [currentSlideIndex, slides]);
 
   // Fullscreen change listener
   useEffect(() => {
@@ -299,10 +322,10 @@ export function PowerPointViewer({
       ref={viewerRef}
       className={`group relative flex flex-col overflow-hidden rounded-2xl border border-slate-900/10 bg-slate-950 text-white shadow-xl transition-all ${
         isFullscreen ? 'h-screen w-screen rounded-none p-4' : ''
-      } ${className}`}
+      } ${readingMode ? 'max-md:flex-1 max-md:rounded-none max-md:border-0 max-md:shadow-none' : ''} ${className}`}
     >
       {/* Top Header Bar */}
-      <div className="flex items-center justify-between border-b border-white/10 bg-slate-900/90 px-4 py-3 backdrop-blur-md">
+      <div className={`flex items-center justify-between border-b border-white/10 bg-slate-900/90 px-4 py-3 backdrop-blur-md ${readingMode ? 'max-md:hidden' : ''}`}>
         <div className="flex items-center gap-2.5 overflow-hidden">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
             <Presentation className="h-4 w-4" />
@@ -351,9 +374,11 @@ export function PowerPointViewer({
       </div>
 
       {/* Main Presentation Canvas */}
-      <div className="relative flex flex-1 items-center justify-center bg-slate-950 p-2 sm:p-6 min-h-[380px] sm:min-h-[500px]">
-        {currentSlide.imageDataUrl ? (
-          <div className="relative flex h-full w-full max-w-5xl items-center justify-center overflow-hidden rounded-xl bg-black/40 shadow-2xl">
+      <div className={`relative flex flex-1 items-center justify-center bg-slate-950 p-2 sm:p-6 min-h-[380px] sm:min-h-[500px] ${readingMode ? 'max-md:min-h-0 max-md:p-0' : ''}`}>
+        {!currentSlide.loaded ? (
+          <p role="status" className="text-sm text-slate-300">Loading slide…</p>
+        ) : currentSlide.imageDataUrl ? (
+          <div className={`relative flex h-full w-full max-w-5xl items-center justify-center overflow-hidden rounded-xl bg-black/40 shadow-2xl ${readingMode ? 'max-md:rounded-none max-md:shadow-none' : ''}`}>
             <img
               src={currentSlide.imageDataUrl}
               alt={`Slide ${currentSlide.slideNum}: ${currentSlide.title}`}
@@ -384,7 +409,7 @@ export function PowerPointViewer({
           type="button"
           onClick={() => setCurrentSlideIndex((prev) => Math.max(prev - 1, 0))}
           disabled={currentSlideIndex === 0}
-          className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-slate-900/70 p-2 text-white hover:bg-indigo-600 disabled:opacity-30 disabled:hover:bg-slate-900/70 transition shadow-lg backdrop-blur-sm"
+          className="hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-slate-900/70 p-2 text-white hover:bg-indigo-600 disabled:opacity-30 disabled:hover:bg-slate-900/70 transition shadow-lg backdrop-blur-sm"
           aria-label="Previous slide"
         >
           <ChevronLeft className="h-6 w-6" />
@@ -394,7 +419,7 @@ export function PowerPointViewer({
           type="button"
           onClick={() => setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))}
           disabled={currentSlideIndex === slides.length - 1}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-slate-900/70 p-2 text-white hover:bg-indigo-600 disabled:opacity-30 disabled:hover:bg-slate-900/70 transition shadow-lg backdrop-blur-sm"
+          className="hidden sm:block absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-slate-900/70 p-2 text-white hover:bg-indigo-600 disabled:opacity-30 disabled:hover:bg-slate-900/70 transition shadow-lg backdrop-blur-sm"
           aria-label="Next slide"
         >
           <ChevronRight className="h-6 w-6" />
@@ -409,7 +434,8 @@ export function PowerPointViewer({
               type="button"
               onClick={() => setCurrentSlideIndex((prev) => Math.max(prev - 1, 0))}
               disabled={currentSlideIndex === 0}
-              className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-30 transition"
+              aria-label="Previous slide"
+              className={`inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-30 transition ${readingMode ? 'max-md:min-h-11' : ''}`}
             >
               <ChevronLeft className="h-4 w-4" />
               <span className="hidden sm:inline">Previous</span>
@@ -419,7 +445,8 @@ export function PowerPointViewer({
               type="button"
               onClick={() => setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))}
               disabled={currentSlideIndex === slides.length - 1}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-30 transition"
+              aria-label="Next slide"
+              className={`inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-30 transition ${readingMode ? 'max-md:min-h-11' : ''}`}
             >
               <span className="hidden sm:inline">Next</span>
               <ChevronRight className="h-4 w-4" />
@@ -445,7 +472,7 @@ export function PowerPointViewer({
         </div>
 
         {/* Slide Thumbnail Filmstrip */}
-        <div className="flex gap-2 overflow-x-auto py-1 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+        <div className={`flex gap-2 overflow-x-auto py-1 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent ${readingMode ? 'max-md:hidden' : ''}`}>
           {slides.map((slide, idx) => (
             <button
               key={idx}

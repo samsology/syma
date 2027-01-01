@@ -29,6 +29,7 @@ export { getCachedDocument, setCachedDocument, invalidateDocumentCache };
 export type { CachedDocumentEntry };
 
 interface PdfViewerProps {
+  readingMode?: boolean;
   fileUrl: string;
   storageKey?: string;
   title: string;
@@ -100,6 +101,7 @@ function getPdfjs() {
 }
 
 export function PdfViewer({
+  readingMode = false,
   fileUrl,
   storageKey,
   title,
@@ -434,7 +436,7 @@ export function PdfViewer({
 
       // Mobile padding: 8px; Desktop padding: 16px
       const isMobile = containerWidth < 640;
-      const padding = isMobile ? 8 : 16;
+      const padding = readingMode && window.matchMedia('(max-width: 767px)').matches ? 0 : isMobile ? 8 : 16;
       const availableWidth = Math.max(containerWidth - padding, 260);
 
       // In fullscreen, also consider available height
@@ -513,7 +515,7 @@ export function PdfViewer({
       }
       if (generation === renderGenerationRef.current) setIsRenderingPage(false);
     }
-  }, [pdfDoc, currentPage, isFullscreen]);
+  }, [pdfDoc, currentPage, isFullscreen, readingMode]);
 
   // Trigger render on active page change
   useEffect(() => {
@@ -550,7 +552,8 @@ export function PdfViewer({
   // Crucial: Thumbnails only begin rendering AFTER the primary slide has rendered,
   // preventing main-thread and canvas context contention.
   useEffect(() => {
-    if (!pdfDoc || totalPages <= 1 || !firstSlideRendered || isLoading) return;
+    if (!pdfDoc || totalPages <= 1 || !firstSlideRendered || isLoading ||
+      (readingMode && window.matchMedia('(max-width: 767px)').matches)) return;
 
     let isCancelled = false;
     let activeThumbnailRender: { cancel: () => void; promise: Promise<void> } | null = null;
@@ -631,7 +634,7 @@ export function PdfViewer({
         clearTimeout(idleId);
       }
     };
-  }, [pdfDoc, totalPages, firstSlideRendered, isLoading, currentPage]);
+  }, [pdfDoc, totalPages, firstSlideRendered, isLoading, currentPage, readingMode]);
 
   // 4. Fullscreen listener
   useEffect(() => {
@@ -807,13 +810,13 @@ export function PdfViewer({
       ref={containerRef}
       className={`group relative flex flex-col overflow-hidden rounded-2xl border border-slate-900/10 bg-slate-950 text-white shadow-xl transition-all select-none ${
         isFullscreen ? 'h-screen w-screen rounded-none p-2 sm:p-4' : ''
-      } ${className}`}
+      } ${readingMode ? 'max-md:flex-1 max-md:rounded-none max-md:border-0 max-md:shadow-none' : ''} ${className}`}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Top Header Bar - Strict Student Experience (No Download / Print / Open buttons) */}
-      <div className="flex items-center justify-between border-b border-white/10 bg-slate-900/90 px-3 py-2.5 sm:px-4 sm:py-3 backdrop-blur-md">
+      <div className={`flex items-center justify-between border-b border-white/10 bg-slate-900/90 px-3 py-2.5 sm:px-4 sm:py-3 backdrop-blur-md ${readingMode ? 'max-md:hidden' : ''}`}>
         <div className="flex items-center gap-2.5 overflow-hidden">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
             <FileText className="h-4 w-4" />
@@ -852,17 +855,17 @@ export function PdfViewer({
       </div>
 
       {/* Main Slide Canvas */}
-      <div className="relative flex flex-1 items-center justify-center bg-slate-950 p-1 sm:p-2 min-h-[320px] sm:min-h-[480px]">
+      <div className={`relative flex flex-1 items-center justify-center bg-slate-950 p-1 sm:p-2 min-h-[320px] sm:min-h-[480px] ${readingMode ? 'max-md:min-h-0 max-md:p-0' : ''}`}>
         {isRenderingPage && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/40 backdrop-blur-xs">
             <RefreshCw className="h-6 w-6 animate-spin text-indigo-400" />
           </div>
         )}
 
-        <div className="relative flex items-center justify-center overflow-hidden rounded-xl bg-black/60 shadow-2xl">
+        <div className={`relative flex items-center justify-center overflow-hidden rounded-xl bg-black/60 shadow-2xl ${readingMode ? 'max-md:w-full max-md:rounded-none max-md:shadow-none' : ''}`}>
           <canvas
             ref={canvasRef}
-            className="block max-h-[82vh] max-w-full object-contain mx-auto"
+            className={`block max-h-[82vh] max-w-full object-contain mx-auto ${readingMode ? 'max-md:max-h-none' : ''}`}
           />
         </div>
 
@@ -896,7 +899,8 @@ export function PdfViewer({
               type="button"
               onClick={prevPage}
               disabled={currentPage === 1}
-              className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-white/10 transition cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Previous page"
+              className={`inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-white/10 transition cursor-pointer disabled:cursor-not-allowed ${readingMode ? 'max-md:min-h-11' : ''}`}
             >
               <ChevronLeft className="h-4 w-4" />
               <span className="hidden xs:inline">Previous</span>
@@ -906,7 +910,8 @@ export function PdfViewer({
               type="button"
               onClick={nextPage}
               disabled={currentPage === totalPages}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-30 disabled:hover:bg-indigo-600 transition cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Next page"
+              className={`inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-30 disabled:hover:bg-indigo-600 transition cursor-pointer disabled:cursor-not-allowed ${readingMode ? 'max-md:min-h-11' : ''}`}
             >
               <span className="hidden xs:inline">Next</span>
               <ChevronRight className="h-4 w-4" />
@@ -933,7 +938,7 @@ export function PdfViewer({
         </div>
 
         {/* Slide Thumbnail Filmstrip */}
-        {totalPages > 1 && (
+        {totalPages > 1 && !(readingMode && typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) && (
           <div className="flex gap-2 overflow-x-auto py-1 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
               const thumbUrl = thumbnails[pageNum - 1];
