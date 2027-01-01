@@ -3,8 +3,31 @@ import assert from 'node:assert/strict';
 import {
   buildCourseItemSequence,
   calculateDripUnlockStatus,
+  createStudentCompletions,
   type CourseItem,
 } from '../lib/student-course/drip-progression';
+
+test('normalizes optional attempts and progression grants independently', () => {
+  const completions = createStudentCompletions({
+    lessons: [], summaries: [], submissions: [],
+    attempts: [{ quizId: 'optional', passed: false }, { quizId: 'passed', passed: true }],
+    overrides: [
+      { quizId: 'granted', progressionGranted: true },
+      { quizId: 'extra-attempts-only', progressionGranted: false },
+    ],
+  });
+  const sequence: CourseItem[] = [
+    { id: 'optional', type: 'QUIZ', title: 'Optional', weekId: 'w', weekNumber: 1, requirePassingToProgress: false },
+    { id: 'granted', type: 'QUIZ', title: 'Granted', weekId: 'w', weekNumber: 1 },
+    { id: 'extra-attempts-only', type: 'QUIZ', title: 'Extra', weekId: 'w', weekNumber: 1 },
+    { id: 'next', type: 'SUMMARY', title: 'Next', weekId: 'w', weekNumber: 1 },
+  ];
+  const statuses = calculateDripUnlockStatus(sequence, completions);
+  assert.equal(statuses.get('optional')?.isCompleted, true);
+  assert.equal(statuses.get('granted')?.isCompleted, true);
+  assert.equal(statuses.get('extra-attempts-only')?.isCompleted, false);
+  assert.equal(statuses.get('next')?.isUnlocked, false);
+});
 
 const mockCourse = {
   weeks: [

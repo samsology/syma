@@ -38,8 +38,20 @@ export function FormattedLessonText({ text }: { text: string }) {
       }
       i--;
       output.push(ordered ? <ol key={start} className="list-decimal pl-6">{items}</ol> : <ul key={start} className="list-disc pl-6">{items}</ul>);
-    } else if (line.startsWith('> ')) {
-      output.push(<blockquote key={i} className="rounded-r-lg border-l-4 border-blue-400 bg-blue-50 p-3">{inline(line.slice(2))}</blockquote>);
+    } else if (/^>\s?/.test(line)) {
+      const start = i;
+      const quoteLines: string[] = [];
+      while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i++;
+      }
+      i--;
+      const isNote = /^\[!NOTE\](?:\s|$)/i.test(quoteLines[0]);
+      if (isNote) quoteLines[0] = quoteLines[0].replace(/^\[!NOTE\]\s*/i, '');
+      const contents = quoteLines.filter(Boolean).map((part, index) => <p key={index}>{inline(part)}</p>);
+      output.push(isNote
+        ? <aside key={start} className="space-y-1 rounded-r-lg border-l-4 border-amber-400 bg-amber-50 p-3"><strong className="text-amber-900">Note</strong>{contents}</aside>
+        : <blockquote key={start} className="space-y-1 rounded-r-lg border-l-4 border-blue-400 bg-blue-50 p-3">{contents}</blockquote>);
     } else if (line.includes('|') && i + 1 < lines.length && /^[\s|:-]+$/.test(lines[i + 1].trim())) {
       const start = i;
       const cells = (s: string) => s.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
@@ -77,8 +89,8 @@ function MediaBlock({ block, cacheScope }: { block: Exclude<LessonBlock, { type:
   if (block.type === 'VIDEO') {
     const youtube = parseYouTubeId(url);
     return <figure className="space-y-2">
-      {open ? youtube?.videoId
-        ? <iframe title={block.payload.caption || 'Lesson video'} src={buildYouTubeEmbedUrl(youtube.videoId)} className="aspect-video w-full rounded-xl" allowFullScreen loading="lazy" />
+      {open ? youtube?.videoId || youtube?.playlistId
+        ? <iframe title={block.payload.caption || 'Lesson video'} src={buildYouTubeEmbedUrl(youtube.videoId, youtube.startSeconds, youtube.playlistId)} className="aspect-video w-full rounded-xl" allow="fullscreen; picture-in-picture" allowFullScreen loading="lazy" />
         : <video src={url} controls preload="none" className="aspect-video w-full rounded-xl" />
         : <button type="button" onClick={() => setOpen(true)} className="rounded-lg border px-4 py-2">Load video</button>}
       {block.payload.caption && <figcaption className="text-sm text-slate-500">{block.payload.caption}</figcaption>}

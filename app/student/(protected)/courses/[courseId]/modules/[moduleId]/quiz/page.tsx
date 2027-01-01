@@ -1,3 +1,5 @@
+import { getStudentCourseProgress } from '@/lib/student-course/progression-data';
+import { isItemUnlocked } from '@/lib/student-course/drip-progression';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, Award, CheckCircle2, XCircle, AlertCircle, HelpCircle, ShieldCheck } from 'lucide-react';
@@ -54,52 +56,12 @@ export default async function StudentModuleQuizPage({ params, searchParams }: Mo
     redirect(`/student/courses/${courseId}`);
   }
 
-  const [
-    completedLessonProgress,
-    completedSummaryProgress,
-    passedAttempts,
-    assignmentSubmissions,
-    studentOverrides,
-    override,
-    attempts,
-  ] = await Promise.all([
-    db.lessonProgress.findMany({
-      where: { studentId: student.id, isCompleted: true },
-      select: { lessonId: true },
-    }),
-    db.moduleSummaryProgress.findMany({
-      where: { studentId: student.id, isCompleted: true },
-      select: { moduleSummaryId: true },
-    }),
-    db.quizAttempt.findMany({
-      where: { studentId: student.id, passed: true },
-      select: { quizId: true },
-    }),
-    db.assignmentSubmission.findMany({
-      where: { studentId: student.id },
-      select: { assignmentId: true },
-    }),
-    db.quizStudentOverride.findMany({
-      where: { studentId: student.id, progressionGranted: true },
-      select: { quizId: true },
-    }),
-    db.quizStudentOverride.findUnique({
-      where: { quizId_studentId: { quizId: courseModule.quiz.id, studentId: student.id } },
-    }),
-    db.quizAttempt.findMany({
-      where: { studentId: student.id, quizId: courseModule.quiz.id },
-      orderBy: { attemptNumber: 'desc' },
-    }),
-  ]);
-
-  const { isItemUnlocked } = await import('@/lib/student-course/drip-progression');
-  const unlocked = isItemUnlocked(enrollment.course, courseModule.quiz.id, {
-    completedLessonIds: completedLessonProgress.map((p) => p.lessonId),
-    completedSummaryIds: completedSummaryProgress.map((p) => p.moduleSummaryId),
-    passedQuizIds: passedAttempts.map((a) => a.quizId),
-    submittedAssignmentIds: assignmentSubmissions.map((a) => a.assignmentId),
-    progressionGrantedQuizIds: studentOverrides.map((o) => o.quizId),
-  });
+  const { completions, attempts: courseAttempts, overrides } =
+    await getStudentCourseProgress(student.id, enrollment.course);
+  const override = overrides.find((row) => row.quizId === courseModule.quiz!.id) ?? null;
+  const attempts = courseAttempts.filter((row) => row.quizId === courseModule.quiz!.id)
+    .sort((a, b) => b.attemptNumber - a.attemptNumber);
+  const unlocked = isItemUnlocked(enrollment.course, courseModule.quiz.id, completions);
 
   if (!unlocked) {
     redirect(`/student/courses/${courseId}`);

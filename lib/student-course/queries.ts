@@ -1,5 +1,7 @@
 import { db } from '@/lib/db';
 import { summarizeLessonProgress } from './progress';
+import { buildCourseItemSequence, getNextLearningActivity } from './drip-progression';
+import { getStudentProgressForItems } from './progression-data';
 
 export async function getStudentDashboard(studentId: string) {
   const enrollments = await db.enrollment.findMany({
@@ -22,13 +24,21 @@ export async function getStudentDashboard(studentId: string) {
           weeks: {
             orderBy: [{ sortOrder: 'asc' }, { weekNumber: 'asc' }],
             select: {
+              id: true,
+              weekNumber: true,
+              sortOrder: true,
+              assignment: { select: { id: true, title: true, status: true } },
               modules: {
                 orderBy: { sortOrder: 'asc' },
                 select: {
+                  id: true,
+                  sortOrder: true,
+                  summary: { select: { id: true, title: true } },
+                  quiz: { select: { id: true, title: true, status: true, requirePassingToProgress: true, allowLearningAfterExhausted: true } },
                   lessons: {
                     where: { status: 'PUBLISHED' },
                     orderBy: { sortOrder: 'asc' },
-                    select: { id: true },
+                    select: { id: true, title: true, sortOrder: true },
                   },
                 },
               },
@@ -39,20 +49,11 @@ export async function getStudentDashboard(studentId: string) {
     },
   });
 
-  const lessonIds = enrollments.flatMap((enrollment) =>
-    enrollment.course.weeks.flatMap((week) =>
-      week.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
-    )
-  );
-  const completedProgress = lessonIds.length
-    ? await db.lessonProgress.findMany({
-        where: { studentId, lessonId: { in: lessonIds }, isCompleted: true },
-        select: { lessonId: true },
-      })
-    : [];
-  const completedLessonIds = new Set(completedProgress.map((progress) => progress.lessonId));
+  const sequences = enrollments.map((enrollment) => buildCourseItemSequence(enrollment.course));
+  const { completions } = await getStudentProgressForItems(studentId, sequences.flat());
+  const completedLessonIds = completions.completedLessonIds;
 
-  return enrollments.map((enrollment) => {
+  return enrollments.map((enrollment, index) => {
     const courseLessonIds = enrollment.course.weeks.flatMap((week) =>
       week.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
     );
@@ -60,6 +61,7 @@ export async function getStudentDashboard(studentId: string) {
     return {
       ...enrollment,
       progress: summarizeLessonProgress(courseLessonIds, completedLessonIds),
+      nextActivity: getNextLearningActivity(enrollment.course.id, sequences[index], completions),
     };
   });
 }

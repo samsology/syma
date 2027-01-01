@@ -1,3 +1,4 @@
+import { getStudentCourseProgress } from '@/lib/student-course/progression-data';
 import { redirect } from 'next/navigation';
 import { requireStudent } from '@/lib/auth/student-authorization';
 import { db } from '@/lib/db';
@@ -25,79 +26,27 @@ export default async function StudentLessonPage({ params }: StudentLessonPagePro
 
   const { enrollment, lesson, previousLesson, nextLesson, isCompleted, progress } = result;
 
-  const [
-    completedLessonProgress,
-    completedSummaryProgress,
-    passedAttempts,
-    assignmentSubmissions,
-    studentOverrides,
-    allQuizAttempts,
-  ] = await Promise.all([
-    db.lessonProgress.findMany({
-      where: { studentId: student.id, isCompleted: true },
-      select: { lessonId: true },
-    }),
-    db.moduleSummaryProgress.findMany({
-      where: { studentId: student.id, isCompleted: true },
-      select: { moduleSummaryId: true },
-    }),
-    db.quizAttempt.findMany({
-      where: { studentId: student.id, passed: true },
-      select: { quizId: true },
-    }),
-    db.assignmentSubmission.findMany({
-      where: { studentId: student.id },
-      select: { assignmentId: true },
-    }),
-    db.quizStudentOverride.findMany({
-      where: { studentId: student.id, progressionGranted: true },
-      select: { quizId: true, additionalAttempts: true, progressionGranted: true },
-    }),
-    db.quizAttempt.findMany({
-      where: { studentId: student.id },
-      select: { quizId: true, passed: true, score: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
-    }),
-  ]);
-
-  const completedLessonIds = new Set(completedLessonProgress.map((p) => p.lessonId));
-  const completedSummaryIds = new Set(completedSummaryProgress.map((p) => p.moduleSummaryId));
-  const passedQuizIds = new Set(passedAttempts.map((a) => a.quizId));
-  const submittedAssignmentIds = new Set(assignmentSubmissions.map((a) => a.assignmentId));
-  const progressionGrantedQuizIds = new Set(studentOverrides.map((o) => o.quizId));
-  const attemptedQuizIds = new Set(allQuizAttempts.map((a) => a.quizId));
+  const [{ completions, attempts: allQuizAttempts, overrides: studentOverrides }, blockRows] =
+    await Promise.all([
+      getStudentCourseProgress(student.id, enrollment.course),
+      db.lessonContentBlock.findMany({
+        where: { lessonId: lesson.id, version: 'PUBLISHED' },
+        orderBy: { sortOrder: 'asc' },
+        select: { blockKey: true, type: true, payload: true },
+      }),
+    ]);
+  const { completedLessonIds, completedSummaryIds, submittedAssignmentIds } = completions;
 
   // Check if current lesson is unlocked by drip progression
-  const unlocked = isItemUnlocked(enrollment.course, lessonId, {
-    completedLessonIds: Array.from(completedLessonIds),
-    completedSummaryIds: Array.from(completedSummaryIds),
-    passedQuizIds: Array.from(passedQuizIds),
-    submittedAssignmentIds: Array.from(submittedAssignmentIds),
-    progressionGrantedQuizIds: Array.from(progressionGrantedQuizIds),
-    attemptedQuizIds: Array.from(attemptedQuizIds),
-  });
+  const unlocked = isItemUnlocked(enrollment.course, lessonId, completions);
 
   if (!unlocked) {
     redirect(`/student/courses/${courseId}`);
   }
 
-  const blockRows = await db.lessonContentBlock.findMany({
-    where: { lessonId: lesson.id, version: 'PUBLISHED' },
-    orderBy: { sortOrder: 'asc' },
-    select: { blockKey: true, type: true, payload: true },
-  });
-
   // Calculate full drip progression status for the weekly outline
   const courseSequence = buildCourseItemSequence(enrollment.course);
-  const dripStatusMap = calculateDripUnlockStatus(courseSequence, {
-    completedLessonIds,
-    completedSummaryIds,
-    passedQuizIds,
-    submittedAssignmentIds,
-    progressionGrantedQuizIds,
-    attemptedQuizIds,
-  });
-
+  const dripStatusMap = calculateDripUnlockStatus(courseSequence, completions);
   const dripStatusRecord: Record<string, ItemDripStatus> = {};
   for (const [key, value] of dripStatusMap.entries()) {
     dripStatusRecord[key] = value;
@@ -110,7 +59,7 @@ export default async function StudentLessonPage({ params }: StudentLessonPagePro
       .filter((q): q is NonNullable<typeof q> => !!q && q.status === 'PUBLISHED')
       .map((q) => q.id)
   );
-  const quizProgress = summarizeCumulativeQuizScore(quizIds, allQuizAttempts as any);
+  const quizProgress = summarizeCumulativeQuizScore(quizIds, allQuizAttempts);
   const quizBestScores: Record<string, number> = {};
   for (const [key, value] of quizProgress.bestByQuiz.entries()) {
     quizBestScores[key] = value.score;
@@ -123,7 +72,7 @@ export default async function StudentLessonPage({ params }: StudentLessonPagePro
       courseTitle={enrollment.course.title}
       lesson={lesson}
       contentBlocks={readLessonBlocks(blockRows)}
-      weeks={enrollment.course.weeks as any}
+      weeks={enrollment.course.weeks}
       previousLesson={previousLesson ? { id: previousLesson.id, title: previousLesson.title } : null}
       nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
       isCompleted={isCompleted}

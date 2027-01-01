@@ -27,6 +27,24 @@ export type StudentCompletions = {
   attemptedQuizIds?: Set<string> | Iterable<string>;
 };
 
+/** Normalize stored activity records for every curriculum view. */
+export function createStudentCompletions(records: {
+  lessons: Array<{ lessonId: string }>;
+  summaries: Array<{ moduleSummaryId: string }>;
+  attempts: Array<{ quizId: string; passed: boolean }>;
+  submissions: Array<{ assignmentId: string }>;
+  overrides: Array<{ quizId: string; progressionGranted: boolean }>;
+}) {
+  return {
+    completedLessonIds: new Set(records.lessons.map((row) => row.lessonId)),
+    completedSummaryIds: new Set(records.summaries.map((row) => row.moduleSummaryId)),
+    passedQuizIds: new Set(records.attempts.filter((row) => row.passed).map((row) => row.quizId)),
+    attemptedQuizIds: new Set(records.attempts.map((row) => row.quizId)),
+    submittedAssignmentIds: new Set(records.submissions.map((row) => row.assignmentId)),
+    progressionGrantedQuizIds: new Set(records.overrides.filter((row) => row.progressionGranted).map((row) => row.quizId)),
+  };
+}
+
 /**
  * Builds a linear sequence of learning items for a course structure.
  * Order: Week (sortOrder) -> Module (sortOrder) -> Lessons (sortOrder) -> Summary -> Quiz -> Assignment
@@ -193,4 +211,18 @@ export function isItemUnlocked(
   const sequence = buildCourseItemSequence(course);
   const statusMap = calculateDripUnlockStatus(sequence, completions);
   return statusMap.get(itemId)?.isUnlocked ?? false;
+}
+
+/** Find the first available unfinished activity in curriculum order. */
+export function getNextLearningActivity(courseId: string, sequence: CourseItem[], completions: StudentCompletions) {
+  const statuses = calculateDripUnlockStatus(sequence, completions);
+  const item = sequence.find((entry) => statuses.get(entry.id)?.isCurrent);
+  if (!item) return null;
+
+  const base = `/student/courses/${courseId}`;
+  const href = item.type === 'LESSON' ? `${base}/lessons/${item.id}`
+    : item.type === 'ASSIGNMENT' ? `${base}/weeks/${item.weekId}/assignment`
+    : item.moduleId ? `${base}/modules/${item.moduleId}/${item.type === 'SUMMARY' ? 'summary' : 'quiz'}`
+    : null;
+  return href ? { ...item, href } : null;
 }

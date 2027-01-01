@@ -1,7 +1,7 @@
 'use server';
 
 import bcrypt from 'bcryptjs';
-import { Prisma } from '@prisma/client';
+import { Prisma, type Currency } from '@prisma/client';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -91,7 +91,7 @@ export async function registerStudentAction(
   }
   await recordStudentLoginAttempt(registrationKey);
 
-  let selectedCourse: { id: string; title: string; slug: string; status: string; isFree: boolean; priceMinor: number; currency: any } | null = null;
+  let selectedCourse: { id: string; title: string; slug: string; status: string; isFree: boolean; priceMinor: number; currency: Currency } | null = null;
   if (parsed.data.courseId) {
     selectedCourse = await db.course.findFirst({
       where: {

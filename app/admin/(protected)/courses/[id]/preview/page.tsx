@@ -4,6 +4,11 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, BookOpen, Clock, Download, ExternalLink, FileText, ShieldAlert, Video } from 'lucide-react';
 import { getCourseWithCurriculum } from '@/lib/curriculum/queries';
 import { CourseStatusBadge } from '@/components/admin/courses/CourseStatusBadge';
+import { LessonContentBlocks } from '@/components/lessons/LessonContentBlocks';
+import { readLessonBlocks } from '@/lib/lessons/content-blocks';
+import { db } from '@/lib/db';
+import { getR2ProxyUrl } from '@/lib/resources/embed';
+import { formatMoney } from '@/lib/payments/rules';
 
 type PreviewCoursePageProps = {
   params: Promise<{ id: string }>;
@@ -22,16 +27,29 @@ export default async function PreviewCoursePage({ params }: PreviewCoursePagePro
 
   if (!course) notFound();
 
-  const totalModules = course.weeks.reduce((sum: number, w: any) => sum + w.modules.length, 0);
+  const lessonIds = course.weeks.flatMap(week => week.modules.flatMap(module => module.lessons.map((lesson: { id: string }) => lesson.id)));
+  const blockRows = lessonIds.length ? await db.lessonContentBlock.findMany({
+    where: { lessonId: { in: lessonIds } },
+    orderBy: { sortOrder: 'asc' },
+    select: { lessonId: true, blockKey: true, type: true, version: true, payload: true },
+  }) : [];
+  const blocksByLesson = new Map<string, typeof blockRows>();
+  for (const row of blockRows) {
+    const rows = blocksByLesson.get(row.lessonId) || [];
+    rows.push(row);
+    blocksByLesson.set(row.lessonId, rows);
+  }
+
+  const totalModules = course.weeks.reduce((sum, w) => sum + w.modules.length, 0);
   const totalLessons = course.weeks.reduce(
-    (sum: number, w: any) => sum + w.modules.reduce((mSum: number, m: any) => mSum + m.lessons.length, 0),
+    (sum, w) => sum + w.modules.reduce((mSum, m) => mSum + m.lessons.length, 0),
     0
   );
   const totalResources = course.weeks.reduce(
-    (sum: number, w: any) =>
+    (sum, w) =>
       sum +
       w.modules.reduce(
-        (mSum: number, m: any) => mSum + m.lessons.reduce((lSum: number, l: any) => lSum + (l.resources?.length || 0), 0),
+        (mSum, m) => mSum + m.lessons.reduce((lSum, l) => lSum + (l.resources?.length || 0), 0),
         0
       ),
     0
@@ -175,7 +193,7 @@ export default async function PreviewCoursePage({ params }: PreviewCoursePagePro
                                 {module.lessons.length === 0 ? (
                                   <p className="text-xs text-slate-400 italic">No lessons in this module.</p>
                                 ) : (
-                                  module.lessons.map((lesson: any) => (
+                                  module.lessons.map((lesson) => (
                                     <div
                                       key={lesson.id}
                                       className="rounded-md border border-slate-100 bg-slate-50/70 p-3 text-sm space-y-2"
@@ -236,16 +254,28 @@ export default async function PreviewCoursePage({ params }: PreviewCoursePagePro
                                         </div>
                                       )}
 
+                                      {blocksByLesson.has(lesson.id) && <details className="rounded border border-slate-200 bg-white p-3">
+                                        <summary className="cursor-pointer font-semibold text-primary">
+                                          Preview multimedia lesson {lesson.blocksDraftUpdatedAt ? '(draft)' : '(published)'}
+                                        </summary>
+                                        <div className="mt-3">
+                                          <LessonContentBlocks blocks={readLessonBlocks(
+                                            (blocksByLesson.get(lesson.id) || []).filter(row => row.version === (lesson.blocksDraftUpdatedAt ? 'DRAFT' : 'PUBLISHED')),
+                                            !!lesson.blocksDraftUpdatedAt
+                                          )} />
+                                        </div>
+                                      </details>}
+
                                       {lesson.resources.length > 0 && (
                                         <div className="pt-1">
                                           <p className="text-[11px] font-bold uppercase text-slate-400">
                                             Resources ({lesson.resources.length})
                                           </p>
                                           <div className="mt-1 flex flex-wrap gap-2">
-                                            {lesson.resources.map((res: any) => (
+                                            {lesson.resources.map((res) => (
                                               <a
                                                 key={res.id}
-                                                href={res.fileUrl}
+                                                href={res.fileUrl.startsWith('r2://') ? getR2ProxyUrl(res.fileUrl) ?? undefined : res.fileUrl}
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="inline-flex items-center gap-1 rounded bg-white px-2 py-1 text-xs border border-slate-200 text-slate-700 hover:border-primary hover:text-primary"
@@ -281,7 +311,7 @@ export default async function PreviewCoursePage({ params }: PreviewCoursePagePro
               <h3 className="font-bold text-slate-950">Course Details</h3>
               <div className="border-b border-slate-200 pb-3">
                 <span className="text-2xl font-black text-slate-900">
-                  ${(course.priceMinor / 100).toFixed(2)}
+                  {formatMoney(course.priceMinor, course.currency)}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 ml-1.5">{course.currency}</span>
               </div>

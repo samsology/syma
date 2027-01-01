@@ -1,11 +1,12 @@
+import { getStudentCourseProgress } from '@/lib/student-course/progression-data';
 import Link from 'next/link';
 import { requireEnrollment, requireStudent } from '@/lib/auth/student-authorization';
-import { db } from '@/lib/db';
 import { summarizeCumulativeQuizScore } from '@/lib/curriculum/quiz-progress';
 import { summarizeLessonProgress } from '@/lib/student-course/progress';
 import {
   buildCourseItemSequence,
   calculateDripUnlockStatus,
+  getNextLearningActivity,
 } from '@/lib/student-course/drip-progression';
 import { WeeklyCurriculum } from '@/components/student/WeeklyCurriculum';
 
@@ -28,45 +29,10 @@ export default async function StudentCoursePage({ params }: StudentCoursePagePro
       .map((quiz) => quiz.id)
   );
 
-  const [
-    completedLessonProgress,
-    completedSummaryProgress,
-    quizAttempts,
-    assignmentSubmissions,
-    studentOverrides,
-  ] = await Promise.all([
-    lessonIds.length
-      ? db.lessonProgress.findMany({
-          where: { studentId: student.id, lessonId: { in: lessonIds }, isCompleted: true },
-          select: { lessonId: true },
-        })
-      : [],
-    db.moduleSummaryProgress.findMany({
-      where: { studentId: student.id, isCompleted: true },
-      select: { moduleSummaryId: true },
-    }),
-    db.quizAttempt.findMany({
-      where: { studentId: student.id, quizId: { in: quizIds } },
-      orderBy: { createdAt: 'desc' },
-    }),
-    db.assignmentSubmission.findMany({
-      where: { studentId: student.id },
-      orderBy: { attemptNumber: 'desc' },
-      select: { assignmentId: true, status: true, submittedAt: true },
-    }),
-    db.quizStudentOverride.findMany({
-      where: { studentId: student.id, quizId: { in: quizIds } },
-    }),
-  ]);
-
-  const completedLessonIds = new Set(completedLessonProgress.map((p) => p.lessonId));
-  const completedSummaryIds = new Set(completedSummaryProgress.map((p) => p.moduleSummaryId));
-  const passedQuizIds = new Set(quizAttempts.filter((a) => a.passed).map((a) => a.quizId));
-  const submittedAssignmentIds = new Set(assignmentSubmissions.map((a) => a.assignmentId));
-  const progressionGrantedQuizIds = new Set(
-    studentOverrides.filter((o) => o.progressionGranted).map((o) => o.quizId)
-  );
-  const attemptedQuizIds = new Set(quizAttempts.map((a) => a.quizId));
+  const { completions, attempts: quizAttempts, submissions: assignmentSubmissions, overrides: studentOverrides } =
+    await getStudentCourseProgress(student.id, course);
+  const { completedLessonIds, completedSummaryIds, passedQuizIds, submittedAssignmentIds,
+    progressionGrantedQuizIds, attemptedQuizIds } = completions;
 
   const overrideMap = new Map<string, (typeof studentOverrides)[number]>();
   for (const ov of studentOverrides) {
@@ -80,6 +46,7 @@ export default async function StudentCoursePage({ params }: StudentCoursePagePro
 
   // Drip Unlock Status Calculation
   const courseSequence = buildCourseItemSequence(course);
+  const nextActivity = getNextLearningActivity(course.id, courseSequence, completions);
   const dripStatusMap = calculateDripUnlockStatus(courseSequence, {
     completedLessonIds,
     completedSummaryIds,
@@ -129,15 +96,15 @@ export default async function StudentCoursePage({ params }: StudentCoursePagePro
               style={{ width: `${progress.percentage}%` }}
             />
           </div>
-          {progress.nextLessonId ? (
+          {nextActivity ? (
             <Link
-              href={`/student/courses/${course.id}/lessons/${progress.nextLessonId}`}
+              href={nextActivity.href}
               className="bg-primary mt-4 inline-flex rounded-lg px-4 py-2 text-sm font-black text-white"
             >
-              Resume Lesson
+              Resume Learning
             </Link>
           ) : progress.isComplete ? (
-            <p className="mt-4 text-sm font-black text-emerald-700">All lessons completed.</p>
+              <p className="mt-4 text-sm font-black text-emerald-700">All lessons completed.</p>
           ) : null}
         </div>
         {quizProgress.totalQuizzes > 0 && (

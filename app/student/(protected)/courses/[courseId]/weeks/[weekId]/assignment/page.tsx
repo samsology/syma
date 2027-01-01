@@ -1,3 +1,5 @@
+import { getStudentCourseProgress } from '@/lib/student-course/progression-data';
+import { isItemUnlocked } from '@/lib/student-course/drip-progression';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Download, ExternalLink, FileText, Send } from 'lucide-react';
@@ -45,33 +47,8 @@ export default async function StudentWeeklyAssignmentPage({
       ? normalizeAssignmentUrl(assignment.datasetUrl)
       : null;
 
-  const [completedLessonProgress, completedSummaryProgress, passedAttempts, assignmentSubmissions] =
-    await Promise.all([
-      db.lessonProgress.findMany({
-        where: { studentId: student.id, isCompleted: true },
-        select: { lessonId: true },
-      }),
-      db.moduleSummaryProgress.findMany({
-        where: { studentId: student.id, isCompleted: true },
-        select: { moduleSummaryId: true },
-      }),
-      db.quizAttempt.findMany({
-        where: { studentId: student.id, passed: true },
-        select: { quizId: true },
-      }),
-      db.assignmentSubmission.findMany({
-        where: { studentId: student.id },
-        select: { assignmentId: true },
-      }),
-    ]);
-
-  const { isItemUnlocked } = await import('@/lib/student-course/drip-progression');
-  const unlocked = isItemUnlocked(enrollment.course, assignment.id, {
-    completedLessonIds: completedLessonProgress.map((p) => p.lessonId),
-    completedSummaryIds: completedSummaryProgress.map((p) => p.moduleSummaryId),
-    passedQuizIds: passedAttempts.map((a) => a.quizId),
-    submittedAssignmentIds: assignmentSubmissions.map((a) => a.assignmentId),
-  });
+  const { completions } = await getStudentCourseProgress(student.id, enrollment.course);
+  const unlocked = isItemUnlocked(enrollment.course, assignment.id, completions);
 
   if (!unlocked) {
     redirect(`/student/courses/${courseId}`);

@@ -7,6 +7,7 @@ export function calculateCertificateEligibility(
     summaries: Iterable<string>;
     passedQuizzes: Iterable<string>;
     attemptedQuizzes: Iterable<string>;
+    progressionGrantedQuizzes?: Iterable<string>;
     reviewedAssignments: Iterable<string>;
   }
 ) {
@@ -14,12 +15,13 @@ export function calculateCertificateEligibility(
   const summaries = new Set(completed.summaries);
   const passed = new Set(completed.passedQuizzes);
   const attempted = new Set(completed.attemptedQuizzes);
+  const progressionGranted = new Set(completed.progressionGrantedQuizzes ?? []);
   const reviewed = new Set(completed.reviewedAssignments);
   const completedCount = items.filter((item) => {
     switch (item.type) {
       case 'LESSON': return lessons.has(item.id);
       case 'SUMMARY': return summaries.has(item.id);
-      case 'QUIZ': return passed.has(item.id) || (item.requirePassingToProgress === false && attempted.has(item.id));
+      case 'QUIZ': return passed.has(item.id) || progressionGranted.has(item.id) || (item.requirePassingToProgress === false && attempted.has(item.id));
       case 'ASSIGNMENT': return reviewed.has(item.id);
     }
   }).length;

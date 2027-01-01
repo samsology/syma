@@ -32,7 +32,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ co
           <h1 className="text-2xl font-black text-slate-950">Course certificate</h1>
           <p className="mt-2 text-slate-600">{enrollment.course.title}</p>
           <p className="mt-4 text-sm text-slate-700">{eligibility?.completedCount} of {eligibility?.totalCount} required activities complete.</p>
-          <p className="mt-2 text-sm text-slate-600">Complete lessons and summaries, meet quiz requirements and receive reviewed assignment feedback to claim your certificate.</p>
+          <p className="mt-2 text-sm text-slate-600">Complete lessons and summaries, meet quiz requirements or receive instructor progression approval, and have assignments reviewed to claim your certificate.</p>
           {eligibility?.eligible && <form action={claimCertificateAction} className="mt-5"><input type="hidden" name="courseId" value={enrollment.courseId} /><button className="rounded-xl bg-brand-navy px-5 py-3 text-sm font-bold text-white">Claim certificate</button></form>}
         </section>
       )}

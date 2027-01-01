@@ -188,7 +188,9 @@ export function PowerPointViewer({
   }, [fileUrl]);
 
   useEffect(() => {
-    loadPresentation();
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) void loadPresentation(); });
+    return () => { cancelled = true; };
   }, [loadPresentation]);
 
   // Fullscreen change listener

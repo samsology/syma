@@ -23,50 +23,8 @@ export default async function StudentDashboardPage() {
   const enrollments = await getStudentDashboard(student.id);
   const enrolledCourseIds = enrollments.map((e) => e.course.id);
 
-  // 1. Identify primary active learning focus
-  const activeEnrollment =
-    enrollments.find((e) => !e.progress.isComplete && e.progress.nextLessonId) ||
-    enrollments[0] ||
-    null;
-
-  let activeLessonDetails: {
-    id: string;
-    title: string;
-    duration: number | null;
-    lessonType: string;
-    resourceType: string | null;
-    module: {
-      title: string;
-      week: {
-        weekNumber: number;
-        title: string;
-      };
-    };
-  } | null = null;
-
-  if (activeEnrollment?.progress.nextLessonId) {
-    activeLessonDetails = await db.lesson.findUnique({
-      where: { id: activeEnrollment.progress.nextLessonId },
-      select: {
-        id: true,
-        title: true,
-        duration: true,
-        lessonType: true,
-        resourceType: true,
-        module: {
-          select: {
-            title: true,
-            week: {
-              select: {
-                weekNumber: true,
-                title: true,
-              },
-            },
-          },
-        },
-      },
-    });
-  }
+  const activeEnrollment = enrollments.find((enrollment) => enrollment.nextActivity) || enrollments[0] || null;
+  const activeActivity = activeEnrollment?.nextActivity;
 
   // 2. Query upcoming assessments and recent activity
   const [
@@ -227,9 +185,7 @@ export default async function StudentDashboardPage() {
         firstName={student.firstName}
         hasEnrollment={enrollments.length > 0}
         hasCompletedLesson={totalCompletedLessons > 0}
-        learningHref={activeEnrollment ? (activeEnrollment.progress.nextLessonId
-          ? `/student/courses/${activeEnrollment.course.id}/lessons/${activeEnrollment.progress.nextLessonId}`
-          : `/student/courses/${activeEnrollment.course.id}`) : undefined}
+        learningHref={activeActivity?.href ?? (activeEnrollment ? `/student/courses/${activeEnrollment.course.id}` : undefined)}
       />
       {/* 1. Header & Quick KPI Stat Strip */}
       <section className="space-y-4" style={{ order: -3 }}>
@@ -329,20 +285,20 @@ export default async function StudentDashboardPage() {
                 <span className="text-xs font-semibold text-slate-300">
                   {activeEnrollment.course.title}
                 </span>
-                {activeLessonDetails && (
+                {activeActivity && (
                   <span className="text-xs text-brand-cerulean font-bold">
-                    · Week {activeLessonDetails.module.week.weekNumber}
+                    · Week {activeActivity.weekNumber}
                   </span>
                 )}
               </div>
 
               <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white font-heading">
-                {activeLessonDetails?.title || activeEnrollment.course.title}
+                {activeActivity?.title || activeEnrollment.course.title}
               </h2>
 
               <p className="text-sm text-slate-300 line-clamp-2">
-                {activeLessonDetails
-                  ? `Next lesson in ${activeLessonDetails.module.title}.`
+                {activeActivity
+                  ? `Next ${activeActivity.type.toLowerCase()} in your curriculum.`
                   : activeEnrollment.course.shortDescription}
               </p>
 
@@ -366,14 +322,10 @@ export default async function StudentDashboardPage() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
               <Link
-                href={
-                  activeEnrollment.progress.nextLessonId
-                    ? `/student/courses/${activeEnrollment.course.id}/lessons/${activeEnrollment.progress.nextLessonId}`
-                    : `/student/courses/${activeEnrollment.course.id}`
-                }
+                href={activeActivity?.href ?? `/student/courses/${activeEnrollment.course.id}`}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-yellow px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-md hover:bg-brand-yellow/90 hover:shadow-yellow-glow transition"
               >
-                {activeEnrollment.progress.isComplete ? 'Review Course' : 'Continue Learning'}
+                {!activeActivity ? 'Review Course' : 'Continue Learning'}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -436,9 +388,8 @@ export default async function StudentDashboardPage() {
         {enrollments.length ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {enrollments.map((enrollment) => {
-              const continueHref = enrollment.progress.nextLessonId
-                ? `/student/courses/${enrollment.course.id}/lessons/${enrollment.progress.nextLessonId}`
-                : `/student/courses/${enrollment.course.id}`;
+              const continueHref = enrollment.nextActivity?.href ?? `/student/courses/${enrollment.course.id}`;
+
 
               return (
                 <article
@@ -486,7 +437,7 @@ export default async function StudentDashboardPage() {
                         href={continueHref}
                         className="bg-brand-navy hover:bg-[#04548e] flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-white transition shadow-xs"
                       >
-                        {enrollment.progress.isComplete ? 'Review Course' : 'Continue'}
+                        {!enrollment.nextActivity ? 'Review Course' : 'Continue'}
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                       <Link

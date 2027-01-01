@@ -127,7 +127,10 @@ export function ResourceRenderer({
   };
 
   useEffect(() => {
-    return fetchAccessUrl();
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    queueMicrotask(() => { if (!cancelled) cleanup = fetchAccessUrl(); });
+    return () => { cancelled = true; cleanup?.(); };
   }, [targetId, sourceType, fileUrl, isR2Url]);
 
   const effectiveUrl = signedUrl || fileUrl;

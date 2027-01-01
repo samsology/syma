@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ExternalLink, FileText, FolderOpen, Pencil, Presentation, Video } from 'lucide-react';
 import { db } from '@/lib/db';
+import { getR2ProxyUrl } from '@/lib/resources/embed';
 
 export const metadata = {
   title: 'Admin Resources | Syma Tech Solutions',
@@ -172,7 +173,7 @@ export default async function AdminResourcesPage({ searchParams }: AdminResource
                     <tr key={resource.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3.5 font-bold text-slate-900">
                         <a
-                          href={resource.fileUrl}
+                          href={resource.fileUrl.startsWith('r2://') ? getR2ProxyUrl(resource.fileUrl) ?? undefined : resource.fileUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-2 hover:text-primary"

@@ -1,5 +1,6 @@
 import { db } from '@/lib/db';
 import { updateCourseSchema } from '@/lib/validation/course';
+import { validateLessonPublishingContent } from '@/lib/lessons/publishing-content';
 
 export type PublishingValidationResult = {
   valid: boolean;
@@ -26,7 +27,13 @@ export async function validateCourseForPublishing(courseId: string): Promise<Pub
             include: {
               lessons: {
                 orderBy: { sortOrder: 'asc' },
-                include: { resources: true },
+                include: {
+                  resources: true,
+                  contentBlocks: {
+                    where: { version: 'PUBLISHED' },
+                    select: { blockKey: true, type: true, payload: true },
+                  },
+                },
               },
             },
           },
@@ -81,26 +88,7 @@ export async function validateCourseForPublishing(courseId: string): Promise<Pub
       for (const lesson of courseModule.lessons) {
         totalLessons++;
 
-        // Validate content according to lesson type
-        const trimmedContent = lesson.content?.trim() ?? '';
-        if (lesson.lessonType === 'TEXT' && trimmedContent.length === 0) {
-          errors.push(`Lesson "${lesson.title}" (Text) requires written instructional content.`);
-        } else if (lesson.lessonType === 'VIDEO') {
-          const hasVideoUrl = Boolean(lesson.videoUrl?.trim());
-          if (!hasVideoUrl && trimmedContent.length === 0) {
-            errors.push(`Lesson "${lesson.title}" (Video) requires a video URL or lesson content.`);
-          }
-        } else if (lesson.lessonType === 'ASSIGNMENT' && trimmedContent.length === 0) {
-          errors.push(`Lesson "${lesson.title}" (Assignment) requires prompt or assignment instructions in content.`);
-        }
-
-        // Validate that instructional content and resources are not pending placeholders
-        if (trimmedContent.includes('[Instructional content pending]')) {
-          errors.push(`Lesson "${lesson.title}" has pending instructional content that must be completed before publishing.`);
-        }
-        if (trimmedContent.includes('STATUS: Resource pending')) {
-          errors.push(`Lesson "${lesson.title}" has pending resources that must be finalized before publishing.`);
-        }
+        errors.push(...validateLessonPublishingContent(lesson));
 
         for (const res of lesson.resources) {
           if (res.fileUrl.toLowerCase().includes('pending') || res.name.toLowerCase().includes('pending')) {

@@ -143,6 +143,9 @@ export class R2StorageProvider implements StorageProvider {
       case 'png':
         responseContentType = 'image/png';
         break;
+      case 'webp':
+        responseContentType = 'image/webp';
+        break;
       case 'jpg':
       case 'jpeg':
         responseContentType = 'image/jpeg';

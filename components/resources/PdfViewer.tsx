@@ -130,7 +130,7 @@ export function PdfViewer({
   const abortControllerRef = useRef<AbortController | null>(null);
   const timeoutCleanupRef = useRef<(() => void) | null>(null);
   const renderGenerationRef = useRef(0);
-  const viewerStartedAtRef = useRef(performance.now());
+  const viewerStartedAtRef = useRef(0);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const hasRenderedActivePageRef = useRef(false);
@@ -193,7 +193,6 @@ export function PdfViewer({
     const loadStartedAt = performance.now();
     let stage = 'engine';
     let hasReportedFirstResponse = false;
-    let overallTimeout: ReturnType<typeof setTimeout> | undefined;
     let inactivityTimeout: ReturnType<typeof setTimeout> | undefined;
     const clearTimeouts = () => {
       clearTimeout(overallTimeout);
@@ -222,7 +221,7 @@ export function PdfViewer({
         PDF_LOAD_INACTIVITY_MS
       );
     };
-    overallTimeout = setTimeout(() => failForTimeout(stage, 'overall'), PDF_LOAD_MAX_MS);
+    const overallTimeout = setTimeout(() => failForTimeout(stage, 'overall'), PDF_LOAD_MAX_MS);
     resetInactivityTimeout();
     timeoutCleanupRef.current = clearTimeouts;
 
@@ -380,8 +379,10 @@ export function PdfViewer({
   }, [cacheKey, preferredStreamUrl, resolvedKey, fileUrl, initialPage]);
 
   useEffect(() => {
-    loadPdf();
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) void loadPdf(); });
     return () => {
+      cancelled = true;
       timeoutCleanupRef.current?.();
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -517,7 +518,9 @@ export function PdfViewer({
   // Trigger render on active page change
   useEffect(() => {
     if (pdfDoc && !isLoading) {
-      renderCurrentPage();
+      let cancelled = false;
+      queueMicrotask(() => { if (!cancelled) void renderCurrentPage(); });
+      return () => { cancelled = true; };
     }
   }, [pdfDoc, currentPage, isLoading, renderCurrentPage]);
 
@@ -550,11 +553,12 @@ export function PdfViewer({
     if (!pdfDoc || totalPages <= 1 || !firstSlideRendered || isLoading) return;
 
     let isCancelled = false;
-    setThumbnails((prev) => (prev.length === totalPages ? prev : new Array(totalPages).fill(null)));
     let activeThumbnailRender: { cancel: () => void; promise: Promise<void> } | null = null;
 
     // Generate only the active and adjacent thumbnails in idle time to bound canvas and data URL memory.
     const generateThumbnails = async () => {
+      if (isCancelled) return;
+      setThumbnails((prev) => (prev.length === totalPages ? prev : new Array(totalPages).fill(null)));
       const targetIndices = [currentPage, currentPage + 1, currentPage - 1]
         .filter((pageNum) => pageNum >= 1 && pageNum <= totalPages);
 

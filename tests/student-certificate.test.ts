@@ -24,3 +24,11 @@ test('optional passing permits an attempted quiz, required passing does not', ()
   assert.equal(calculateCertificateEligibility([item('q', 'QUIZ', false)], progress).eligible, true);
   assert.equal(calculateCertificateEligibility([item('q', 'QUIZ', true)], progress).eligible, false);
 });
+
+test('instructor progression approval counts toward certificates, while attempts alone do not', () => {
+  const items = [item('q', 'QUIZ', true), item('a', 'ASSIGNMENT')];
+  const progress = { ...empty, attemptedQuizzes: ['q'], reviewedAssignments: ['a'] };
+  assert.equal(calculateCertificateEligibility(items, progress).eligible, false);
+  assert.equal(calculateCertificateEligibility(items, { ...progress, progressionGrantedQuizzes: ['q'] }).eligible, true);
+  assert.equal(calculateCertificateEligibility(items, { ...progress, progressionGrantedQuizzes: ['q'], reviewedAssignments: [] }).eligible, false);
+});
