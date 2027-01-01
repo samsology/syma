@@ -21,6 +21,27 @@ export interface DirectUploadResult {
   mimeType: string;
 }
 
+// Small lesson images fit within the serverless request body limit. Sending them
+// through the existing upload endpoint avoids a separate browser-to-storage request.
+export async function uploadLessonImage(options: DirectUploadOptions): Promise<DirectUploadResult> {
+  const { file, courseId, lessonId, onProgress } = options;
+  if (file.size > 3 * 1024 * 1024) return uploadFileDirectToR2(options);
+
+  const body = new FormData();
+  body.append('file', file);
+  body.append('courseId', courseId);
+  if (lessonId) body.append('lessonId', lessonId);
+  body.append('resourceType', 'FILE');
+  onProgress?.(10);
+  const response = await fetch('/api/admin/resources/upload', { method: 'POST', body });
+  const result = await parseApiResponse<DirectUploadResult>(response);
+  if (!result.ok || !result.data?.fileUrl || !result.data.storageKey) {
+    throw new Error(result.error || 'Image upload failed. Please retry.');
+  }
+  onProgress?.(100);
+  return { ...result.data, fileType: file.name.split('.').pop()?.toLowerCase() || 'file' };
+}
+
 /**
  * Uploads a file directly from the browser to Cloudflare R2 via presigned PUT URL.
  * Avoids passing large video or document binaries through Vercel serverless request bodies.

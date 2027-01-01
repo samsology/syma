@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState } from 'react';
 import { saveLessonBlocks, type BlockSaveState } from '@/lib/lessons/block-actions';
 import type { LessonBlock } from '@/lib/lessons/content-blocks';
-import { uploadFileDirectToR2 } from '@/lib/resources/r2-uploader';
+import { uploadFileDirectToR2, uploadLessonImage } from '@/lib/resources/r2-uploader';
 import { prepareLessonImage } from '@/lib/lessons/prepare-image';
 import { LessonContentBlocks, FormattedLessonText } from '@/components/lessons/LessonContentBlocks';
 
@@ -72,7 +72,8 @@ export function LessonBlockBuilder({ courseId, lessonId, expectedUpdatedAt, init
     try {
       const prepared = block.type === 'IMAGE' ? await prepareLessonImage(file) : file;
       const resourceType = block.type === 'PDF' ? 'DOCUMENT' : block.type === 'VIDEO' ? 'VIDEO' : 'FILE';
-      const result = await uploadFileDirectToR2({ file: prepared, courseId, lessonId, resourceType, onProgress: setProgress });
+      const uploadFile = block.type === 'IMAGE' ? uploadLessonImage : uploadFileDirectToR2;
+      const result = await uploadFile({ file: prepared, courseId, lessonId, resourceType, onProgress: setProgress });
       updateMedia(block.key, { url: result.fileUrl });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
@@ -114,7 +115,7 @@ export function LessonBlockBuilder({ courseId, lessonId, expectedUpdatedAt, init
           <input className={input} value={block.payload.url} onChange={e => updateMedia(block.key, { url: e.target.value })} />
         </label>
         {(block.type === 'IMAGE' || block.type === 'PDF' || block.type === 'VIDEO') && <label className="block text-sm">Upload {block.type.toLowerCase()}
-          <input type="file" accept={block.type === 'IMAGE' ? 'image/png,image/jpeg,image/webp' : block.type === 'PDF' ? 'application/pdf' : 'video/mp4,video/webm,video/ogg,video/x-m4v'} disabled={!!uploading} onChange={e => upload(block, e.target.files?.[0])} className="block mt-1" />
+          <input type="file" accept={block.type === 'IMAGE' ? 'image/png,image/jpeg,image/webp' : block.type === 'PDF' ? 'application/pdf' : 'video/mp4,video/webm,video/ogg,video/x-m4v'} disabled={!!uploading} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void upload(block, file); }} className="block mt-1" />
         </label>}
         {block.type === 'PDF' && <label className="block text-sm">Existing PDF
           <select className={input} value={block.payload.url} onChange={e => updateMedia(block.key, { url: e.target.value })}>
